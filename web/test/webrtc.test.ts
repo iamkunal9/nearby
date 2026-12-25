@@ -1,119 +1,112 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { CHUNK_SIZE, chunkCount, PeerConnection } from "../src/lib/webrtc";
+import { describe, expect, it } from "vitest";
+import {
+  decodeChunk,
+  encodeChunk,
+  encodeControl,
+  FILES_PER_ACCEPT_MESSAGE,
+  FILES_PER_OFFER_MESSAGE,
+  MAX_MESSAGE_SIZE,
+  MAX_NAME_LENGTH,
+  parseControl,
+  sanitizeFileName,
+  sanitizeMimeType,
+  TEXT_CHUNK_LENGTH,
+  versionOf,
+} from "../src/lib/wire";
 
-class FakeDataChannel {
-  binaryType = "";
-  bufferedAmountLowThreshold = 0;
-  bufferedAmount = 0;
-  readyState = "open";
-  onmessage: ((event: { data: string | ArrayBuffer }) => void) | null = null;
-  onbufferedamountlow: (() => void) | null = null;
-  sent: Array<string | ArrayBuffer> = [];
-  send(data: string | ArrayBuffer) {
-    this.sent.push(data);
-  }
-  close() {}
-  addEventListener(type: string, listener: () => void) {
-    if (type === "open") listener();
-  }
-}
+describe("wire format", () => {
+  it("round-trips a control message and drops unknown fields", () => {
+    const raw = encodeControl({ t: "start", batch: "b", file: "f", stream: 3, offset: 4 });
+    const message = { t: "start", batch: "b", file: "f", stream: 3, offset: 4 };
+    expect(parseControl(raw)).toEqual(message);
+    expect(parseControl(raw.replace("}", ',"extra":1}'))).toEqual(message);
+  });
 
-class FakeRTCPeerConnection {
-  static lastInstance: FakeRTCPeerConnection | null = null;
-  lastDataChannel: FakeDataChannel | null = null;
-  onicecandidate: ((event: { candidate: RTCIceCandidate | null }) => void) | null = null;
-  ondatachannel: ((event: { channel: unknown }) => void) | null = null;
-  constructor(_config?: unknown) {
-    FakeRTCPeerConnection.lastInstance = this;
-  }
-  createDataChannel(_label: string) {
-    this.lastDataChannel = new FakeDataChannel();
-    return this.lastDataChannel;
-  }
-  createOffer() {
-    return Promise.resolve({ sdp: "", type: "offer" });
-  }
-  createAnswer() {
-    return Promise.resolve({ sdp: "", type: "answer" });
-  }
-  setLocalDescription() {
-    return Promise.resolve();
-  }
-  setRemoteDescription() {
-    return Promise.resolve();
-  }
-  addIceCandidate() {
-    return Promise.resolve();
-  }
-  close() {}
-}
+  it.each([
+    "not json",
+    "null",
+    "3",
+    '{"v":1,"t":"decline","batch":"b"}',
+    '{"v":2,"t":"decline","batch":1}',
+    '{"v":2,"t":"decline","batch":""}',
+    '{"v":2,"t":"decline","batch":"../b"}',
+    `{"v":2,"t":"decline","batch":"${"b".repeat(65)}"}`,
+    '{"v":2,"t":"accept","batch":"b","files":[{"id":"f","offset":-1,"done":false}]}',
+    '{"v":2,"t":"accept","batch":"b","files":[{"id":"f","offset":1.5,"done":false}]}',
+    '{"v":2,"t":"cancel","side":"sender","batch":"b","file":"f","reason":"<b>"}',
+    '{"v":2,"t":"cancel","batch":"b","file":"f","reason":"user"}',
+    '{"v":2,"t":"offer","batch":"b","more":false,"files":[null]}',
+    '{"v":2,"t":"offer","batch":"b","more":false,"files":[{"name":"x","size":1,"mime":"","attempt":0}]}',
+    '{"v":2,"t":"__proto__"}',
+  ])("rejects %s", (raw) => {
+    expect(parseControl(raw)).toBeNull();
+  });
 
-beforeEach(() => {
-  // @ts-expect-error test override
-  globalThis.RTCPeerConnection = FakeRTCPeerConnection;
+  it("keeps the worst-case text chunk under the message limit", () => {
+    const raw = encodeControl({ t: "text", id: 1, seq: 1, data: "\u0000".repeat(TEXT_CHUNK_LENGTH), last: true });
+    expect(new TextEncoder().encode(raw).byteLength).toBeLessThan(MAX_MESSAGE_SIZE);
+  });
+
+  it("keeps the worst-case offer and accept under the message limit", () => {
+    const id = "x".repeat(64);
+    const files = Array.from({ length: FILES_PER_OFFER_MESSAGE }, () => ({
+      id,
+      attempt: 1000,
+      name: "\u4e16".repeat(MAX_NAME_LENGTH),
+      size: Number.MAX_SAFE_INTEGER,
+      mime: "x/" + "y".repeat(120),
+    }));
+    const accepted = Array.from({ length: FILES_PER_ACCEPT_MESSAGE }, () => ({
+      id: id.slice(32),
+      offset: Number.MAX_SAFE_INTEGER,
+      done: false,
+    }));
+    for (const raw of [
+      encodeControl({ t: "offer", batch: id, files, more: true }),
+      encodeControl({ t: "accept", batch: id, files: accepted }),
+    ]) {
+      expect(parseControl(raw)).not.toBeNull();
+      expect(new TextEncoder().encode(raw).byteLength).toBeLessThan(MAX_MESSAGE_SIZE);
+    }
+  });
+
+  it("tells another version from noise", () => {
+    expect(versionOf('{"v":1,"t":"offer"}')).toBe(1);
+    expect(versionOf('{"t":"offer"}')).toBeNull();
+    expect(versionOf("pong")).toBeNull();
+  });
+
+  it("prefixes chunks with their stream", () => {
+    const decoded = decodeChunk(encodeChunk(0xfffffffe, new Uint8Array([1, 2, 3])));
+    expect(decoded?.stream).toBe(0xfffffffe);
+    expect([...decoded!.bytes]).toEqual([1, 2, 3]);
+    expect(decodeChunk(new ArrayBuffer(3))).toBeNull();
+  });
 });
 
-describe("chunking math", () => {
-  it("computes exact chunk count for evenly divisible sizes", () => {
-    expect(chunkCount(CHUNK_SIZE * 4, CHUNK_SIZE)).toBe(4);
+describe("names and types from the peer", () => {
+  it.each([
+    ["photo.jpg", "photo.jpg"],
+    ["../../etc/passwd", "passwd"],
+    ["C:\\temp\\a.txt", "a.txt"],
+    ["..", "file"],
+    ["", "file"],
+    [".gitignore", ".gitignore"],
+    ["invoice\u202egpj.exe", "invoicegpj.exe"],
+    ["a\u0000b\n.txt", "ab.txt"],
+    ["trailing. . ", "trailing"],
+  ])("cleans %j to %j", (name, clean) => {
+    expect(sanitizeFileName(name)).toBe(clean);
   });
 
-  it("rounds up for remainders", () => {
-    expect(chunkCount(CHUNK_SIZE * 4 + 10, CHUNK_SIZE)).toBe(5);
+  it("shortens long names but keeps the extension", () => {
+    const name = sanitizeFileName("\u{1f600}".repeat(500) + ".jpeg");
+    expect(name.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
+    expect(name.endsWith("\u{1f600}.jpeg")).toBe(true);
   });
 
-  it("handles files smaller than one chunk", () => {
-    expect(chunkCount(100, CHUNK_SIZE)).toBe(1);
-  });
-
-  it("handles zero-byte files as zero chunks", () => {
-    expect(chunkCount(0, CHUNK_SIZE)).toBe(0);
-  });
-});
-
-describe("PeerConnection text messages", () => {
-  it("sendText throws if the data channel was never created", async () => {
-    const connection = new PeerConnection(() => {});
-    await expect(connection.sendText("hello")).rejects.toThrow("Data channel not open");
-  });
-
-  it("routes an incoming text message to onTextReceived", async () => {
-    const connection = new PeerConnection(() => {});
-    await connection.createOffer();
-    const channel = FakeRTCPeerConnection.lastInstance!.lastDataChannel!;
-
-    const received: string[] = [];
-    connection.onTextReceived = (text) => received.push(text);
-
-    channel.onmessage!({ data: JSON.stringify({ type: "text", content: "hi" }) });
-
-    expect(received).toEqual(["hi"]);
-  });
-
-  it("preserves MIME type through a file receive and ignores an interleaved text message mid-transfer", async () => {
-    const connection = new PeerConnection(() => {});
-    await connection.createOffer();
-    const channel = FakeRTCPeerConnection.lastInstance!.lastDataChannel!;
-
-    let receivedBlob: Blob | null = null;
-    let receivedName = "";
-    connection.onFileReceived = (blob, name) => {
-      receivedBlob = blob;
-      receivedName = name;
-    };
-    const texts: string[] = [];
-    connection.onTextReceived = (text) => texts.push(text);
-
-    channel.onmessage!({
-      data: JSON.stringify({ type: "file-header", name: "a.png", size: 4, mimeType: "image/png" }),
-    });
-    channel.onmessage!({ data: JSON.stringify({ type: "text", content: "hello" }) });
-    channel.onmessage!({ data: new Uint8Array([1, 2, 3, 4]).buffer });
-
-    expect(texts).toEqual(["hello"]);
-    expect(receivedName).toBe("a.png");
-    expect(receivedBlob).not.toBeNull();
-    expect(receivedBlob!.type).toBe("image/png");
-    expect(receivedBlob!.size).toBe(4);
+  it("keeps only plain MIME types", () => {
+    expect(sanitizeMimeType("image/svg+xml")).toBe("image/svg+xml");
+    expect(sanitizeMimeType("text/html; charset=x")).toBe("");
   });
 });
