@@ -1,7 +1,11 @@
 # Rename freely before first deploy if you want a different workers.dev hostname.
 name = "p2p-file-share-signaling"
-main = "src/index.ts"
+main = "worker/src/index.ts"
 compatibility_date = "2026-01-01"
+
+# The built web app. Any path without a matching file, such as /room, goes to the Worker.
+[assets]
+directory = "web/dist"
 
 [[durable_objects.bindings]]
 name = "ROOM"

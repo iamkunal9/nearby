@@ -12,12 +12,13 @@
   "packageManager": "bun@1.2.0",
   "workspaces": ["worker", "web"],
   "scripts": {
-    "dev:worker": "bun --filter worker dev",
+    "dev:worker": "bun run build && wrangler dev",
     "dev:web": "bun --filter web dev",
-    "build:web": "bun --filter web build",
+    "build": "bun --filter web build",
     "test": "bun run --filter worker test && bun run --filter web test",
-    "deploy:worker": "bun --filter worker deploy",
-    "deploy:web": "bun --filter web deploy",
-    "deploy": "bun run deploy:worker && bun run deploy:web"
+    "deploy": "bun run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
   }
 }

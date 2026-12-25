@@ -8,7 +8,7 @@ import type { SaveDestination } from "../lib/storageTypes";
 import type { Transfer, TransferManager } from "../lib/transferTypes";
 import { saveInboxFile, useStore } from "../store/useStore";
 
-const SIGNALING_URL = import.meta.env.VITE_SIGNALING_URL ?? "ws://localhost:8787/room";
+const SIGNALING_URL = `${window.location.origin.replace(/^http/, "ws")}/room`;
 const OUTCOME_VISIBLE_MS = 4000;
 const CARD_HEADLINE_HEIGHT = 72;
 const MAX_WAITING_NOTES = 200;
