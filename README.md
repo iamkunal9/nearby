@@ -26,7 +26,7 @@ Nearby is a **peer-to-peer file sharing** web app. Devices on the same local net
 
 ### Do both devices need the same Wi‑Fi?
 
-**Yes.** Discovery is same-network only (grouped by public IP, or IPv6 `/64`). There is no TURN relay for internet-wide transfers by design.
+**For finding each other automatically, yes.** Devices are grouped by public IP (IPv4, or IPv6 `/64`). If one is on a VPN or another network, link them once with a code or QR code. There is no relay, so a direct connection between them must still be possible.
 
 ### Can I host my own instance?
 
@@ -99,7 +99,7 @@ In the Cloudflare dashboard, add the domain to the Worker under **Settings** →
 1. The browser loads the app from the Worker and opens a WebSocket to `/room` on the same address.
 2. The Worker routes the socket to a Durable Object “room” for that network fingerprint.
 3. Peers in the room see each other; WebRTC offers/answers/ICE candidates are relayed through the room.
-4. File/text bytes move on a direct `RTCDataChannel` (STUN only — same-network by design; no TURN).
+4. File/text bytes move on a direct `RTCDataChannel` (STUN only, no TURN).
 
 ## Repo layout
 
@@ -116,7 +116,8 @@ docs/     Design specs and implementation notes
 
 - No accounts, no server-side file storage.
 - Signaling messages (peer names, SDP/ICE) pass through your Worker; file contents do not.
-- Discovery is same-public-IP (or IPv6 `/64`) only. Do not add cross-network pairing or TURN without revisiting the design.
+- Automatic discovery is same-network only (public IP, or IPv6 `/64`). Across networks, devices only meet through a link code the user shared. Anyone with that code can see the devices linked by it.
+- Browsers contact public STUN servers (Google, Cloudflare) to learn their own addresses, and send both to your Worker to match IPv4 and IPv6 devices on one Wi-Fi.
 
 ## License
 

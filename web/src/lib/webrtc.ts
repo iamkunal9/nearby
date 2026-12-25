@@ -12,7 +12,7 @@ export const DISCONNECT_GRACE_MS = 8_000;
 /** Far more than a real peer gathers, before its description has arrived. */
 export const MAX_PENDING_CANDIDATES = 64;
 
-const ICE_SERVERS: RTCIceServer[] = [
+export const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun.cloudflare.com:3478" },
 ];

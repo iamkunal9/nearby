@@ -10,7 +10,7 @@ const fakes = vi.hoisted(() => ({ clients: [] as FakeClient[], managers: [] as F
 interface FakeClient {
   open: boolean;
   closed: boolean;
-  options: { token: string; deviceType?: string };
+  options: { token: string; deviceType?: string; room?: Record<string, string> };
   setDeviceName: ReturnType<typeof vi.fn>;
   onOpen: () => void;
   onClose: () => void;
@@ -623,5 +623,51 @@ describe("this device", () => {
     expect(screen.queryByText("Not showing up?")).toBeNull();
     advance(1500);
     expect(screen.getByText(/iCloud Private Relay/)).toBeTruthy();
+  });
+});
+
+describe("linking devices", () => {
+  const linkClient = () => fakes.clients.find((c) => !c.closed && c.options.room?.link)!;
+
+  it("creates a code, shows who is linked, and unlinks", () => {
+    start();
+    fireEvent.click(screen.getByRole("button", { name: "Can't see a device?" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show a code" }));
+    const code = useStore.getState().linkCode!;
+    expect(screen.getByText(`${code.slice(0, 4)}-${code.slice(4)}`)).toBeTruthy();
+    expect(screen.getByRole("img", { name: /QR code/ })).toBeTruthy();
+    act(() => linkClient().onMessage({ type: "peers", peers: [otter] }));
+    expect(screen.getByText("Here now: Quiet Otter.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unlink this device" }));
+    expect(useStore.getState()).toMatchObject({ linkCode: null, peers: [], linkedPeerIds: [] });
+    expect(linkClient()).toBeUndefined();
+  });
+
+  it("accepts a typed code and explains a wrong one", () => {
+    start();
+    fireEvent.click(screen.getByRole("button", { name: "Can't see a device?" }));
+    const field = screen.getByLabelText(/enter the code/);
+    fireEvent.change(field, { target: { value: "abcd" } });
+    fireEvent.submit(field);
+    expect(screen.getByRole("alert").textContent).toMatch(/8 letters and numbers/);
+    fireEvent.change(field, { target: { value: "abcd 2345" } });
+    fireEvent.submit(field);
+    expect(useStore.getState().linkCode).toBe("ABCD2345");
+  });
+
+  it("joins from an opened link only after a yes", () => {
+    window.history.replaceState(null, "", "/#link=ABCD-2345");
+    start();
+    expect(window.location.hash).toBe("");
+    expect(useStore.getState().linkCode).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(useStore.getState().linkCode).toBeNull();
+
+    window.history.replaceState(null, "", "/#link=ABCD-2345");
+    fireEvent(window, new Event("hashchange"));
+    fireEvent.click(screen.getByRole("button", { name: "Link device" }));
+    expect(useStore.getState().linkCode).toBe("ABCD2345");
+    expect(screen.getByRole("dialog", { name: "Linked devices" })).toBeTruthy();
   });
 });

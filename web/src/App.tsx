@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityPanel } from "./components/ActivityPanel";
 import { ConfirmSendDialog } from "./components/ConfirmSendDialog";
 import { useCards } from "./components/cards";
 import { EmptyRoom, Hint } from "./components/Hint";
 import { PencilIcon } from "./components/icons";
+import { LinkDialog } from "./components/LinkDialog";
 import { NoteDialog } from "./components/NoteDialog";
 import { OfferDialog } from "./components/OfferDialog";
 import { PeerArea } from "./components/PeerArea";
@@ -22,6 +23,7 @@ import {
 } from "./hooks/usePageGuards";
 import { useNearby } from "./hooks/useNearby";
 import { readDrop } from "./lib/files";
+import { takeLinkCodeFromUrl } from "./lib/link";
 import type { PeerInfo } from "./lib/protocol";
 import { radarLayout, stageSize } from "./lib/radarLayout";
 import { describeFailure, isFinished } from "./lib/transferStatus";
@@ -34,7 +36,8 @@ type OpenDialog =
   | { kind: "note"; peer: PeerInfo }
   | { kind: "confirm"; peer: PeerInfo; files: File[] }
   | { kind: "view"; itemId: string }
-  | { kind: "rename" };
+  | { kind: "rename" }
+  | { kind: "link"; invitation: string | null };
 
 export default function App() {
   const {
@@ -47,7 +50,10 @@ export default function App() {
     offers,
     inbox,
     autoDownload,
+    linkCode,
+    linkedPeerIds,
     setAutoDownload,
+    setLinkCode,
     setDeviceName,
     notify,
   } = useStore();
@@ -58,6 +64,18 @@ export default function App() {
   const drafts = useRef<Map<string, string>>(new Map());
   const closeDialog = useCallback(() => setDialog(null), []);
   const openItem = useCallback((item: InboxItem) => setDialog({ kind: "view", itemId: item.id }), []);
+
+  const openLink = useCallback(() => setDialog({ kind: "link", invitation: null }), []);
+  useEffect(() => {
+    function openInvitation() {
+      const invitation = takeLinkCodeFromUrl();
+      if (invitation) setDialog({ kind: "link", invitation });
+    }
+    openInvitation();
+    // The link may be opened in a tab that is already here.
+    window.addEventListener("hashchange", openInvitation);
+    return () => window.removeEventListener("hashchange", openInvitation);
+  }, []);
 
   const offline = useDelayedFlag(!connected, OFFLINE_GRACE_MS);
   const allTransfers = Object.values(transfers);
@@ -181,7 +199,7 @@ export default function App() {
                   {/* The banner already says all there is to say. */}
                   {!offline && (
                     <div className="px-4">
-                      <EmptyRoom connected={connected} />
+                      <EmptyRoom connected={connected} onLink={openLink} />
                     </div>
                   )}
                 </>
@@ -228,6 +246,13 @@ export default function App() {
                 {myDeviceName}
               </span>
               <PencilIcon className="w-3.5 h-3.5 shrink-0 text-ink-soft" />
+            </button>
+            <button
+              type="button"
+              onClick={openLink}
+              className="ml-auto pl-4 shrink-0 min-h-[44px] underline decoration-edge underline-offset-4 hover:text-accent-strong"
+            >
+              {linkCode ? "Linked devices" : "Can't see a device?"}
             </button>
           </footer>
         </div>
@@ -288,6 +313,16 @@ export default function App() {
       )}
       {dialog?.kind === "rename" && (
         <RenameDialog name={myDeviceName} waiting={waiting} onRename={setDeviceName} onClose={closeDialog} />
+      )}
+      {dialog?.kind === "link" && (
+        <LinkDialog
+          code={linkCode}
+          invitation={dialog.invitation}
+          linkedPeers={peers.filter((peer) => linkedPeerIds.includes(peer.id))}
+          waiting={waiting}
+          onChange={setLinkCode}
+          onClose={closeDialog}
+        />
       )}
       {viewedItem && <ReceiveDialog item={viewedItem} waiting={waiting} onClose={closeDialog} />}
     </div>

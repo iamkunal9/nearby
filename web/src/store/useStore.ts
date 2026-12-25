@@ -8,6 +8,7 @@ import {
   writeSetting,
 } from "../lib/device";
 import { queueDownload, releaseWhenCopied } from "../lib/files";
+import { parseLinkCode } from "../lib/link";
 import type { DeviceType, PeerInfo } from "../lib/protocol";
 import { isFinished } from "../lib/transferStatus";
 import type { IncomingOffer, ReceivedFile, ReceivedText, Transfer } from "../lib/transferTypes";
@@ -40,6 +41,7 @@ export interface InboxNote extends InboxBase {
 export type InboxItem = InboxFile | InboxNote;
 
 const AUTO_DOWNLOAD_KEY = "p2p-auto-download";
+const LINK_CODE_KEY = "p2p-link-code";
 
 interface Store {
   myPeerId: string;
@@ -55,6 +57,9 @@ interface Store {
   offers: IncomingOffer[];
   inbox: InboxItem[];
   autoDownload: boolean;
+  /** Shared by devices that see each other on any network. Null when not linked. */
+  linkCode: string | null;
+  linkedPeerIds: string[];
   /** Short message shown on screen and read out. */
   notice: { id: number; text: string } | null;
   /** Read out only: the screen already shows it another way. */
@@ -74,6 +79,8 @@ interface Store {
   /** Also frees the storage behind removed files. */
   removeInboxItems: (itemIds: string[]) => void;
   setAutoDownload: (value: boolean) => void;
+  setLinkCode: (code: string | null) => void;
+  setLinkedPeerIds: (ids: string[]) => void;
   setDeviceName: (name: string) => void;
   notify: (text: string) => void;
   clearNotice: (id: number) => void;
@@ -100,6 +107,8 @@ export const useStore = create<Store>((set, get) => ({
   offers: [],
   inbox: [],
   autoDownload: readSetting(AUTO_DOWNLOAD_KEY) === "true",
+  linkCode: parseLinkCode(readSetting(LINK_CODE_KEY) ?? ""),
+  linkedPeerIds: [],
   notice: null,
   announcement: "",
   setConnected: (connected) => set({ connected }),
@@ -161,6 +170,11 @@ export const useStore = create<Store>((set, get) => ({
     writeSetting(AUTO_DOWNLOAD_KEY, String(value));
     set({ autoDownload: value });
   },
+  setLinkCode: (linkCode) => {
+    writeSetting(LINK_CODE_KEY, linkCode ?? "");
+    set({ linkCode });
+  },
+  setLinkedPeerIds: (linkedPeerIds) => set({ linkedPeerIds }),
   setDeviceName: (value) => {
     const name = cleanDeviceName(value);
     if (!name || name === get().myDeviceName) return;

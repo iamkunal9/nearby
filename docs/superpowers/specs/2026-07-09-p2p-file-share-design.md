@@ -8,6 +8,8 @@ A browser-based, peer-to-peer file sharing tool inspired by SnapDrop's ideology:
 
 - **Platform**: Web-only (any modern browser, desktop + mobile).
 - **Network model**: Same-network auto-discovery only (like original SnapDrop) — devices on the same local network see each other automatically via the signaling server grouping them into a "room" by network fingerprint.
+- **IPv4 and IPv6**: devices on one Wi-Fi can reach the server over different address families. Each device looks up both of its public addresses with STUN and also joins a room named after the pair. The server verifies the address of the connection and takes only the other family's on trust, so nobody can enter without being on one of the two networks. Not covered: a device with IPv4 only and one that connected over IPv6.
+- **Linked devices**: when addresses have nothing in common (a VPN, a guest network, mobile data), the user can link devices with an 8-character code, typed, scanned or opened as a link. Devices with the code see each other on any network until unlinked. Opening a link asks first. There is no relay, so a transfer still needs a direct path.
 - **Server role**: Signaling-only. The server introduces peers to each other (relays WebRTC handshake messages) and never sees file contents.
 - **Deployment**: 100% Cloudflare, free tier — one Cloudflare Worker that serves the frontend as static assets and handles signaling with a Durable Object.
 
@@ -19,9 +21,9 @@ A browser-based, peer-to-peer file sharing tool inspired by SnapDrop's ideology:
 | Styling | Tailwind CSS | Drop-zone / device-radar UI |
 | State | Zustand | Peer list, transfer progress, connection state |
 | P2P transfer | WebRTC (`RTCPeerConnection` + `RTCDataChannel`) | Direct browser-to-browser, DTLS-encrypted by default |
-| NAT traversal | Public STUN servers (Google/Cloudflare) | No TURN — same-network peers connect directly |
+| NAT traversal | Public STUN servers (Google/Cloudflare) | No TURN — peers connect directly or not at all. Also tells a device its public addresses |
 | Signaling server | Cloudflare Worker + Durable Object, TypeScript | Native `WebSocket` API + WebSocket Hibernation API (not Node's `ws` package — doesn't run in Workers runtime) |
-| Room/peer grouping | Durable Object keyed by network fingerprint derived from client IP | Recreates SnapDrop's "devices on your network" auto-discovery |
+| Room/peer grouping | Durable Object keyed by network fingerprint derived from client IP, by an IPv4+IPv6 pair, or by a link code | Recreates SnapDrop's "devices on your network" auto-discovery |
 | File chunking | Native `ArrayBuffer` slicing over DataChannel, streamed to disk as it arrives (origin private file system, or a place the user picks), in memory only where a browser offers no storage | Handles large files without exhausting RAM |
 | Tooling | Bun workspaces, Wrangler CLI | One `wrangler deploy` for Worker + frontend |
 | Source control | Git + GitHub (`iamkunal9` account), new repo | Commits with no author name attribution beyond the repo owner — no co-author lines |
@@ -69,8 +71,8 @@ A browser-based, peer-to-peer file sharing tool inspired by SnapDrop's ideology:
 
 ## Out of Scope (for this iteration)
 
-- Cross-network transfers (different networks/rooms) — noted as a possible future extension, not built now.
-- TURN relay fallback — not needed for same-network-only scope.
+- Automatic discovery across networks. Linked devices are always the user's choice.
+- TURN relay fallback. Linked devices without a direct path between them fail with an explanation.
 - Native/mobile app wrappers.
 - Persistent history, accounts, or any server-side storage of files or metadata.
 
