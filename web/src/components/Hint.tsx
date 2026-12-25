@@ -1,5 +1,6 @@
 import { useDelayedFlag } from "../hooks/usePageGuards";
 import type { PeerInfo } from "../lib/protocol";
+import { secondaryButton } from "./buttons";
 
 const HELP_DELAY_MS = 10_000;
 
@@ -42,7 +43,7 @@ export function Hint({ peers, canDrag, isDropping }: Props) {
 }
 
 /** Nobody else is here yet: say how to change that. */
-export function EmptyRoom({ connected }: { connected: boolean }) {
+export function EmptyRoom({ connected, onLink }: { connected: boolean; onLink: () => void }) {
   const showHelp = useDelayedFlag(connected, HELP_DELAY_MS);
 
   return (
@@ -59,13 +60,12 @@ export function EmptyRoom({ connected }: { connected: boolean }) {
           <h2 className="font-serif text-[17px] text-ink">Not showing up?</h2>
           <ul className="list-disc pl-5 mt-1.5 flex flex-col gap-1.5">
             <li>Put both devices on the same Wi‑Fi, not mobile data or a guest network.</li>
-            <li>Turn off any VPN, and iCloud Private Relay on Apple devices.</li>
             <li>Reload this page on the other device and keep it open.</li>
-            <li>
-              Some networks give devices different types of address (IPv4 and IPv6), so they can't find each other here.
-              Try another network or a phone hotspot.
-            </li>
+            <li>On a VPN, iCloud Private Relay or different networks? Link the devices with a code.</li>
           </ul>
+          <button type="button" onClick={onLink} className={`${secondaryButton} mt-3 w-full`}>
+            Link a device
+          </button>
         </div>
       )}
     </div>

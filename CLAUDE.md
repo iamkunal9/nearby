@@ -10,8 +10,8 @@ SnapDrop-style peer-to-peer file sharing web app, Cloudflare-native. Devices on 
 
 Bun workspace with two independent packages — they do not import from each other, but ship together as one Cloudflare Worker (`wrangler.toml` at the repo root). It serves `web/dist` as static assets and handles `/room`:
 
-- `worker/` — Cloudflare Worker + Durable Object signaling server (TypeScript). `worker/src/index.ts` routes requests to the `Room` Durable Object (`worker/src/room.ts`) keyed by `CF-Connecting-IP`. Message types are defined in `worker/src/protocol.ts`.
-- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import). Core logic lives in `web/src/lib/signaling.ts` (WebSocket client) and `web/src/lib/transfers.ts` (per-peer queue, accept/decline, acks, timeouts, resume; public API in `transferTypes.ts`), on top of `webrtc.ts` (one `RTCPeerConnection` attempt), `storage.ts`/`storageWorker.ts`/`fileSink.ts` (received bytes to disk) and `wire.ts` (data-channel message format). `web/src/hooks/useNearby.ts` connects them to the store. A peer id is the SHA-256 of a private token, checked by the worker. State is in `web/src/store/useStore.ts` (Zustand).
+- `worker/` — Cloudflare Worker + Durable Object signaling server (TypeScript). `worker/src/index.ts` routes requests to the `Room` Durable Object (`worker/src/room.ts`) named by `roomNameFor`: the verified `CF-Connecting-IP`, both address families together, or a link code. Message types are defined in `worker/src/protocol.ts`.
+- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import). Core logic lives in `web/src/lib/rooms.ts` (merges the rooms a device is in: its network, its IPv4+IPv6 pair, its link code), `signaling.ts` (one WebSocket) and `web/src/lib/transfers.ts` (per-peer queue, accept/decline, acks, timeouts, resume; public API in `transferTypes.ts`), on top of `webrtc.ts` (one `RTCPeerConnection` attempt), `storage.ts`/`storageWorker.ts`/`fileSink.ts` (received bytes to disk) and `wire.ts` (data-channel message format). `web/src/hooks/useNearby.ts` connects them to the store. A peer id is the SHA-256 of a private token, checked by the worker. State is in `web/src/store/useStore.ts` (Zustand).
 
 ## Commands
 
@@ -30,5 +30,5 @@ Run from the repo root unless noted:
 ## Conventions
 
 - Git commits: author only as the repo owner — no `Co-Authored-By` trailers or other attribution.
-- Same-network-only discovery by design — do not add cross-network pairing or TURN relay without updating the design spec first.
+- Automatic discovery is same-network-only by design. Across networks, devices only meet through a link code the user shared. Do not widen this or add a TURN relay without updating the design spec first.
 - Never commit env files or tokens. The app needs no configuration: it connects to `/room` on its own address.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { notifyReceived, playBlop } from "../lib/notifications";
 import type { PeerInfo } from "../lib/protocol";
-import { SignalingClient } from "../lib/signaling";
+import { Rooms } from "../lib/rooms";
 import { createTransferManager } from "../lib/transfers";
 import { describeFailure, isFinished } from "../lib/transferStatus";
 import type { SaveDestination } from "../lib/storageTypes";
@@ -71,9 +71,10 @@ function report(text: string, cardId: string): void {
 
 /** Owns the connection for the life of the page and feeds its events into the store. */
 export function useNearby() {
-  const clientRef = useRef<SignalingClient | null>(null);
+  const roomsRef = useRef<Rooms | null>(null);
   const managerRef = useRef<TransferManager | null>(null);
   const deviceName = useStore((state) => state.myDeviceName);
+  const linkCode = useStore((state) => state.linkCode);
 
   useEffect(() => {
     const store = useStore.getState();
@@ -82,14 +83,14 @@ export function useNearby() {
     const names = new Map<string, string>();
     const timers = new Map<string, number>();
 
-    const client = new SignalingClient(SIGNALING_URL, myPeerId, myDeviceName, {
+    const rooms = new Rooms(SIGNALING_URL, myPeerId, myDeviceName, {
       token: myToken,
       deviceType: myDeviceType,
     });
 
     const manager = createTransferManager({
       myPeerId,
-      sendSignal: (target, data) => client.send({ type: "signal", target, data }),
+      sendSignal: (target, data) => rooms.send({ type: "signal", target, data }),
       peerName: (peerId) => names.get(peerId) ?? "Unknown device",
       onTransfer: handleTransfer,
       onOffer: (offer) => {
@@ -159,10 +160,9 @@ export function useNearby() {
       store.removeTransfers(ids);
     }
 
-    const syncConnected = () => store.setConnected(client.isOpen());
-    client.onOpen = syncConnected;
-    client.onClose = syncConnected;
-    client.onMessage = (message) => {
+    rooms.onStatus = () => store.setConnected(rooms.isOpen());
+    rooms.onLinkedPeers = store.setLinkedPeerIds;
+    rooms.onMessage = (message) => {
       switch (message.type) {
         case "peers":
           message.peers.forEach((peer) => names.set(peer.id, peer.name));
@@ -183,24 +183,25 @@ export function useNearby() {
     };
 
     function reconnect() {
-      if (document.visibilityState === "visible") client.reconnectNow();
+      if (document.visibilityState === "visible") rooms.reconnectNow();
     }
     document.addEventListener("visibilitychange", reconnect);
     window.addEventListener("online", reconnect);
 
-    clientRef.current = client;
+    roomsRef.current = rooms;
     managerRef.current = manager;
-    client.connect();
+    rooms.setLinkCode(store.linkCode);
+    rooms.connect();
 
     return () => {
       document.removeEventListener("visibilitychange", reconnect);
       window.removeEventListener("online", reconnect);
       timers.forEach((timer) => window.clearTimeout(timer));
       // The closed socket reports in later, by when a remount may own the store.
-      client.onOpen = client.onClose = client.onMessage = () => {};
-      client.close();
+      rooms.onStatus = rooms.onLinkedPeers = rooms.onMessage = () => {};
+      rooms.close();
       manager.dispose();
-      clientRef.current = null;
+      roomsRef.current = null;
       managerRef.current = null;
     };
   }, []);
@@ -209,8 +210,10 @@ export function useNearby() {
   useEffect(() => {
     if (connectedName.current === deviceName) return;
     connectedName.current = deviceName;
-    clientRef.current?.setDeviceName(deviceName);
+    roomsRef.current?.setDeviceName(deviceName);
   }, [deviceName]);
+
+  useEffect(() => roomsRef.current?.setLinkCode(linkCode), [linkCode]);
 
   return useMemo(
     () => ({

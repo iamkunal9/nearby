@@ -22,6 +22,8 @@ export interface SignalingOptions {
   /** Proves to the server that a second socket for the same peer id is ours. */
   token: string;
   deviceType?: DeviceType;
+  /** Which room to join, see roomNameFor in the worker. Default: this network's. */
+  room?: Record<string, string>;
 }
 
 type Timer = ReturnType<typeof setTimeout>;
@@ -110,6 +112,7 @@ export class SignalingClient {
       `deviceName=${encodeURIComponent(this.deviceName)}`,
       ...(this.options.deviceType ? [`deviceType=${this.options.deviceType}`] : []),
       `token=${encodeURIComponent(this.options.token)}`,
+      ...Object.entries(this.options.room ?? {}).map(([key, value]) => `${key}=${encodeURIComponent(value)}`),
     ];
     const ws = new WebSocket(`${this.baseUrl}?${params.join("&")}`);
     this.next = ws;

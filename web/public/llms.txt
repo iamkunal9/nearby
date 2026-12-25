@@ -23,7 +23,7 @@ https://nearby.iamkunal9.in/snapdrop-alternative/
 ## What it is not
 
 - Not a cloud file host — files are not uploaded to a server
-- Not cross-network / internet-wide sharing (no TURN relay by design)
+- Not automatic across networks: devices elsewhere are linked with a code, and there is no TURN relay, so a direct connection must be possible
 - Not SnapDrop itself, and not an account-based sync product
 
 ## Docs

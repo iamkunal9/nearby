@@ -34,7 +34,7 @@ export function describeFailure(transfer: Transfer): string {
     case "offline":
       return "You were offline. Try again once you're reconnected.";
     case "connect-failed":
-      return `Couldn't open a direct connection to ${peerName}. Guest and office Wi‑Fi often block traffic between devices. Try another Wi‑Fi network or a phone hotspot.`;
+      return `Couldn't open a direct connection to ${peerName}. Guest and office Wi‑Fi often block traffic between devices, and so do some VPNs. Pause any VPN, or try another Wi‑Fi network or a phone hotspot.`;
     case "connection-lost":
       return `Lost the connection to ${peerName}. Keep Nearby open on both devices.`;
     case "stalled":
