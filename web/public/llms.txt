@@ -18,7 +18,7 @@ https://nearby.iamkunal9.in/snapdrop-alternative/
 - Browser-only P2P file and text sharing (no install, no accounts)
 - Same-network auto-discovery (grouped by public IP / IPv6 /64)
 - Direct WebRTC DataChannel transfer — signaling-only server
-- Self-hostable on Cloudflare Workers + Pages (free tier)
+- Self-hostable on Cloudflare Workers (free tier)
 
 ## What it is not
 

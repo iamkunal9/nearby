@@ -67,7 +67,7 @@
             "name": "Can I self-host a SnapDrop-like tool?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Nearby deploys to Cloudflare Workers (signaling Durable Object) and Cloudflare Pages (frontend). See the GitHub README for Bun-based install and deploy steps."
+              "text": "Yes. Nearby deploys to Cloudflare as a single Worker that serves the app and handles signaling. See the GitHub README for Bun-based install and deploy steps."
             }
           }
         ]
@@ -159,7 +159,7 @@
 
       <h2>Quick answer</h2>
       <ul>
-        <li><strong>Nearby</strong> — browser P2P on the same Wi‑Fi, MIT-licensed, self-host on Cloudflare Workers + Pages.</li>
+        <li><strong>Nearby</strong> — browser P2P on the same Wi‑Fi, MIT-licensed, self-host on Cloudflare Workers.</li>
         <li><strong>Not affiliated</strong> with SnapDrop or LimeWire. Nearby is a separate project.</li>
         <li>Files are <strong>not uploaded</strong> to a server; WebRTC carries bytes device-to-device.</li>
         <li>If you need <strong>cross-network pairing codes</strong>, look at PairDrop; Nearby is same-network by design.</li>
@@ -197,7 +197,7 @@
           </tr>
           <tr>
             <td>Self-host</td>
-            <td>Cloudflare Workers + Pages (Bun)</td>
+            <td>Cloudflare Workers (Bun)</td>
             <td>Own Node / Docker instance</td>
           </tr>
           <tr>

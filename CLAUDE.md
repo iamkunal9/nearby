@@ -8,19 +8,19 @@ SnapDrop-style peer-to-peer file sharing web app, Cloudflare-native. Devices on 
 
 ## Structure
 
-Bun workspace with two independent packages — they do not import from each other and are deployed separately:
+Bun workspace with two independent packages — they do not import from each other, but ship together as one Cloudflare Worker (`wrangler.toml` at the repo root). It serves `web/dist` as static assets and handles `/room`:
 
 - `worker/` — Cloudflare Worker + Durable Object signaling server (TypeScript). `worker/src/index.ts` routes requests to the `Room` Durable Object (`worker/src/room.ts`) keyed by `CF-Connecting-IP`. Message types are defined in `worker/src/protocol.ts`.
-- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import since they deploy independently). Core logic lives in `web/src/lib/signaling.ts` (WebSocket client) and `web/src/lib/transfers.ts` (per-peer queue, accept/decline, acks, timeouts, resume; public API in `transferTypes.ts`), on top of `webrtc.ts` (one `RTCPeerConnection` attempt), `storage.ts`/`storageWorker.ts`/`fileSink.ts` (received bytes to disk) and `wire.ts` (data-channel message format). `web/src/hooks/useNearby.ts` connects them to the store. A peer id is the SHA-256 of a private token, checked by the worker. State is in `web/src/store/useStore.ts` (Zustand).
+- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import). Core logic lives in `web/src/lib/signaling.ts` (WebSocket client) and `web/src/lib/transfers.ts` (per-peer queue, accept/decline, acks, timeouts, resume; public API in `transferTypes.ts`), on top of `webrtc.ts` (one `RTCPeerConnection` attempt), `storage.ts`/`storageWorker.ts`/`fileSink.ts` (received bytes to disk) and `wire.ts` (data-channel message format). `web/src/hooks/useNearby.ts` connects them to the store. A peer id is the SHA-256 of a private token, checked by the worker. State is in `web/src/store/useStore.ts` (Zustand).
 
 ## Commands
 
 Run from the repo root unless noted:
 
-- `bun run dev:worker` — signaling server locally (`wrangler dev`, `worker/`)
-- `bun run dev:web` — frontend locally (`vite`, `web/`)
+- `bun run dev:worker` — builds the frontend, then runs the whole app as deployed (`wrangler dev`, port 8787)
+- `bun run dev:web` — frontend with live reload (`vite`, `web/`); needs `dev:worker` running, and proxies `/room` to it
 - `bun run test` — both packages' Vitest suites (`bun test` alone is Bun's built-in runner — avoid it here)
-- `bun run deploy:worker` / `bun run deploy:web` — deploy to Cloudflare
+- `bun run deploy` — build and deploy everything to Cloudflare
 - Per-package: `cd worker && bun run test` / `cd web && bun run test`
 
 ## Testing gotcha (Windows)
@@ -31,4 +31,4 @@ Run from the repo root unless noted:
 
 - Git commits: author only as the repo owner — no `Co-Authored-By` trailers or other attribution.
 - Same-network-only discovery by design — do not add cross-network pairing or TURN relay without updating the design spec first.
-- Never commit `web/.env.production` or real Worker URLs/tokens; use `web/.env.example` as the template.
+- Never commit env files or tokens. The app needs no configuration: it connects to `/room` on its own address.
