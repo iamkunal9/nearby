@@ -1,0 +1,58 @@
+/* The static pages. Colours match src/index.css. */
+:root {
+  color-scheme: light dark;
+  --canvas: #ece8ea;
+  --raised: #f8f6f6;
+  --line: #dcd6d9;
+  --ink: #2b2630;
+  --soft: #635a67;
+  --link: #a8431a;
+  --fill: #b84e22;
+  --on-fill: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #2a2630;
+    --raised: #35303c;
+    --line: #1e1a24;
+    --ink: #f2e9dc;
+    --soft: #b8adb4;
+    --link: #f58f63;
+    --fill: #e8734a;
+    --on-fill: #1e1a24;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 1rem/1.6 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+a { color: var(--link); }
+h1, h2, h3 { font-family: Georgia, serif; font-weight: 500; line-height: 1.25; }
+h1 { font-size: 2rem; margin: 1rem 0 0.75rem; }
+h2 { font-size: 1.4rem; margin: 2.5rem 0 0.75rem; }
+h3 { font-size: 1.1rem; margin: 1.5rem 0 0.25rem; }
+h3 + p { margin-top: 0; }
+li { margin: 0.4rem 0; }
+.lede { font-size: 1.1rem; color: var(--soft); margin: 0 0 1.5rem; }
+.cta {
+  display: inline-block;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--fill);
+  border-radius: 0.75rem;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cta.secondary { background: transparent; color: var(--link); }
+.table { overflow-x: auto; background: var(--raised); border-radius: 0.75rem; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--line); }
+tr:last-child > * { border-bottom: 0; }
+pre { background: var(--raised); border-radius: 0.75rem; padding: 0.9rem 1rem; overflow-x: auto; }
+footer { margin-top: 3rem; font-size: 0.9rem; color: var(--soft); }

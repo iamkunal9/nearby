@@ -5,7 +5,7 @@ dist/
 *.log
 .DS_Store
 
-# Env / secrets — never commit tokens
+# Env / secrets, never commit tokens
 .env
 .env.*
 

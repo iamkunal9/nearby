@@ -2,20 +2,20 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add text messaging (right-click/long-press a peer), a receive dialog with file preview and auto-download toggle, browser notifications + sound on receipt, and paste-to-send for clipboard images — bringing the app to feature parity with SnapDrop's real behavior.
+**Goal:** Add text messaging (right-click/long-press a peer), a receive dialog with file preview and auto-download toggle, browser notifications + sound on receipt, and paste-to-send for clipboard images, bringing the app to feature parity with SnapDrop's real behavior.
 
 **Architecture:** Text messages travel over the existing `RTCDataChannel` alongside file chunks, using a second string-message discriminator (`{type:"text"}` next to the existing `{type:"file-header"}`). No signaling/worker changes. All other features are new frontend-only components and store state.
 
-**Tech Stack:** Same as the base app — React 19, TypeScript, Tailwind, Zustand, WebRTC. New: Web Audio API for the notification sound (no binary asset), Notification API for browser notifications, `navigator.clipboard`/paste events for paste-to-send.
+**Tech Stack:** Same as the base app: React 19, TypeScript, Tailwind, Zustand, WebRTC. New: Web Audio API for the notification sound (no binary asset), Notification API for browser notifications, `navigator.clipboard`/paste events for paste-to-send.
 
 ## Global Constraints
 
-- No worker/signaling protocol changes — this is a frontend-only feature set.
+- No worker/signaling protocol changes; this is a frontend-only feature set.
 - Long-press threshold for mobile text-dialog trigger: **610ms** (matches SnapDrop exactly), with a small movement-cancel threshold so a drag isn't misread as a long-press.
-- Paste-to-send only sends when **exactly one** peer is visible (`peers.length === 1`); zero or multiple peers is a silent no-op, per the design decision — no toast needed for that case.
+- Paste-to-send only sends when **exactly one** peer is visible (`peers.length === 1`); zero or multiple peers is a silent no-op, per the design decision, no toast needed for that case.
 - `autoDownload` preference persists to `localStorage` key `p2p-auto-download`; text always shows the receive dialog regardless of this setting (there's no non-interactive path for text).
 - Notifications only fire when `document.hidden` is true; the notification-sound plays on every receipt regardless of tab visibility.
-- Git commits must NOT include any author/co-author attribution beyond the repo owner (`iamkunal9`) — no `Co-Authored-By` trailers. Use exactly: `git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -m "..."`.
+- Git commits must NOT include any author/co-author attribution beyond the repo owner (`iamkunal9`), no `Co-Authored-By` trailers. Use exactly: `git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -m "..."`.
 
 ---
 
@@ -38,7 +38,7 @@ web/src/
 
 ---
 
-### Task 1: Channel protocol extension — text messages in `webrtc.ts`
+### Task 1: Channel protocol extension: text messages in `webrtc.ts`
 
 **Files:**
 - Modify: `web/src/lib/webrtc.ts`
@@ -46,11 +46,11 @@ web/src/
 
 **Interfaces:**
 - Consumes: nothing new (extends the existing `PeerConnection` class in place).
-- Produces: `PeerConnection.sendText(text: string): Promise<void>`, `PeerConnection.onTextReceived: (text: string) => void` — consumed by `App.tsx` (Task 5) and `TextDialog.tsx` (Task 3, indirectly via App's handler).
+- Produces: `PeerConnection.sendText(text: string): Promise<void>`, `PeerConnection.onTextReceived: (text: string) => void`, consumed by `App.tsx` (Task 5) and `TextDialog.tsx` (Task 3, indirectly via App's handler).
 
 - [ ] **Step 1: Write the failing test for the text-message discriminator**
 
-Add to `web/test/webrtc.test.ts` (the file already has 4 `chunkCount` tests — add this describe block alongside them, don't remove the existing ones):
+Add to `web/test/webrtc.test.ts` (the file already has 4 `chunkCount` tests; add this describe block alongside them, don't remove the existing ones):
 
 ```typescript
 import { describe, it, expect, vi } from "vitest";
@@ -69,7 +69,7 @@ describe("PeerConnection text messages", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `sendText` does not exist on `PeerConnection`.
+Expected: FAIL. `sendText` does not exist on `PeerConnection`.
 
 - [ ] **Step 3: Implement the text-message extension in `web/src/lib/webrtc.ts`**
 
@@ -216,12 +216,12 @@ export class PeerConnection {
 }
 ```
 
-Note: `chunkCount`, `CHUNK_SIZE`, `BUFFERED_AMOUNT_LOW_THRESHOLD`, and `ICE_SERVERS` at the top of the file are unchanged — only the `FileHeader`-and-below section changes.
+Note: `chunkCount`, `CHUNK_SIZE`, `BUFFERED_AMOUNT_LOW_THRESHOLD`, and `ICE_SERVERS` at the top of the file are unchanged; only the `FileHeader`-and-below section changes.
 
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd web && pnpm test`
-Expected: PASS — all existing `chunkCount` tests plus the new `sendText` test are green.
+Expected: PASS. All existing `chunkCount` tests plus the new `sendText` test are green.
 
 - [ ] **Step 5: Run tsc to confirm no type errors**
 
@@ -237,7 +237,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 2: Store additions — receive queue, auto-download preference
+### Task 2: Store additions: receive queue, auto-download preference
 
 **Files:**
 - Modify: `web/src/store/useStore.ts`
@@ -245,11 +245,11 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: nothing new.
-- Produces: `ReceivedItem` type (`{kind:"file"; blob: Blob; name: string; peerName: string} | {kind:"text"; content: string; peerName: string}`), store fields `receiveQueue: ReceivedItem[]`, `autoDownload: boolean`, actions `enqueueReceived(item: ReceivedItem): void`, `dequeueReceived(): void`, `setAutoDownload(value: boolean): void` — consumed by `App.tsx` (Task 5) and `ReceiveDialog.tsx` (Task 4).
+- Produces: `ReceivedItem` type (`{kind:"file"; blob: Blob; name: string; peerName: string} | {kind:"text"; content: string; peerName: string}`), store fields `receiveQueue: ReceivedItem[]`, `autoDownload: boolean`, actions `enqueueReceived(item: ReceivedItem): void`, `dequeueReceived(): void`, `setAutoDownload(value: boolean): void`, consumed by `App.tsx` (Task 5) and `ReceiveDialog.tsx` (Task 4).
 
 - [ ] **Step 1: Write the failing tests**
 
-Add to `web/test/useStore.test.ts` (existing tests stay — add this block):
+Add to `web/test/useStore.test.ts` (existing tests stay; add this block):
 
 ```typescript
 describe("useStore receive queue and auto-download", () => {
@@ -278,7 +278,7 @@ describe("useStore receive queue and auto-download", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `receiveQueue`, `enqueueReceived`, `dequeueReceived`, `setAutoDownload` don't exist on the store yet.
+Expected: FAIL. `receiveQueue`, `enqueueReceived`, `dequeueReceived`, `setAutoDownload` don't exist on the store yet.
 
 - [ ] **Step 3: Implement the store additions in `web/src/store/useStore.ts`**
 
@@ -379,14 +379,14 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 3: Text send popover — `TextDialog.tsx`
+### Task 3: Text send popover: `TextDialog.tsx`
 
 **Files:**
 - Create: `web/src/components/TextDialog.tsx`
 
 **Interfaces:**
 - Consumes: nothing project-specific (plain React component).
-- Produces: `TextDialog` component with props `{ peerName: string; position: { left: string; top: string }; onSend: (text: string) => void; onClose: () => void }` — consumed by `PeerRadar.tsx` (Task 4, renders it) driven by `App.tsx` (Task 5, owns open/close state and the `onSend` handler).
+- Produces: `TextDialog` component with props `{ peerName: string; position: { left: string; top: string }; onSend: (text: string) => void; onClose: () => void }`, consumed by `PeerRadar.tsx` (Task 4, renders it) driven by `App.tsx` (Task 5, owns open/close state and the `onSend` handler).
 
 - [ ] **Step 1: Implement `web/src/components/TextDialog.tsx`**
 
@@ -464,14 +464,14 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 4: Receive dialog — `ReceiveDialog.tsx`
+### Task 4: Receive dialog: `ReceiveDialog.tsx`
 
 **Files:**
 - Create: `web/src/components/ReceiveDialog.tsx`
 
 **Interfaces:**
 - Consumes: `ReceivedItem` type from `web/src/store/useStore.ts` (Task 2).
-- Produces: `ReceiveDialog` component with props `{ item: ReceivedItem; onDismiss: () => void }` — consumed by `App.tsx` (Task 5), which renders it when `receiveQueue[0]` exists.
+- Produces: `ReceiveDialog` component with props `{ item: ReceivedItem; onDismiss: () => void }`, consumed by `App.tsx` (Task 5), which renders it when `receiveQueue[0]` exists.
 
 - [ ] **Step 1: Implement `web/src/components/ReceiveDialog.tsx`**
 
@@ -602,7 +602,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: nothing project-specific.
-- Produces: `requestNotificationPermission(): Promise<void>`, `notifyReceived(title: string, body: string): void`, `playBlop(): void` — consumed by `App.tsx` (Task 6).
+- Produces: `requestNotificationPermission(): Promise<void>`, `notifyReceived(title: string, body: string): void`, `playBlop(): void`, consumed by `App.tsx` (Task 6).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -642,7 +642,7 @@ describe("notifyReceived", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `../src/lib/notifications` not found.
+Expected: FAIL. `../src/lib/notifications` not found.
 
 - [ ] **Step 3: Implement `web/src/lib/notifications.ts`**
 
@@ -705,14 +705,14 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 6: `PeerRadar.tsx` — right-click and long-press to open TextDialog
+### Task 6: `PeerRadar.tsx`: right-click and long-press to open TextDialog
 
 **Files:**
 - Modify: `web/src/components/PeerRadar.tsx`
 
 **Interfaces:**
 - Consumes: `TextDialog` from `web/src/components/TextDialog.tsx` (Task 3).
-- Produces: `PeerRadar` gains a new prop `onSendText: (peer: PeerInfo, text: string) => void` — consumed by `App.tsx` (Task 7). The component now owns which peer's `TextDialog` (if any) is open, as local state — `App.tsx` does not need to track this.
+- Produces: `PeerRadar` gains a new prop `onSendText: (peer: PeerInfo, text: string) => void`, consumed by `App.tsx` (Task 7). The component now owns which peer's `TextDialog` (if any) is open, as local state; `App.tsx` does not need to track this.
 
 - [ ] **Step 1: Replace `web/src/components/PeerRadar.tsx` with the extended version**
 
@@ -924,7 +924,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `ReceiveDialog` (Task 4), `notifyReceived`/`playBlop`/`requestNotificationPermission` (Task 5), `PeerRadar`'s new `onSendText` prop (Task 6), store's `receiveQueue`/`autoDownload`/`enqueueReceived`/`dequeueReceived`/`setAutoDownload` (Task 2), `PeerConnection.sendText`/`onTextReceived` (Task 1).
-- Produces: fully wired `App` component — the deliverable manually verified in Task 8.
+- Produces: fully wired `App` component, the deliverable manually verified in Task 8.
 
 - [ ] **Step 1: Replace `web/src/App.tsx` with the wired version**
 
@@ -1115,12 +1115,12 @@ export default function App() {
 }
 ```
 
-Note: `handleSendFile` is referenced from the paste-listener `useEffect` before its declaration in source order — this is safe because `handleSendFile` is a `function` declaration (hoisted), not a `const` arrow function, and the effect only calls it at paste-event time (after the component has fully rendered), never during the synchronous render/setup phase.
+Note: `handleSendFile` is referenced from the paste-listener `useEffect` before its declaration in source order; this is safe because `handleSendFile` is a `function` declaration (hoisted), not a `const` arrow function, and the effect only calls it at paste-event time (after the component has fully rendered), never during the synchronous render/setup phase.
 
 - [ ] **Step 2: Run existing test suite to confirm nothing broke**
 
 Run: `cd web && pnpm test`
-Expected: PASS — all tests from Tasks 1, 2, 5 plus pre-existing store/signaling tests remain green.
+Expected: PASS. All tests from Tasks 1, 2, 5 plus pre-existing store/signaling tests remain green.
 
 - [ ] **Step 3: Run tsc to confirm no type errors**
 
@@ -1182,12 +1182,12 @@ Expected: Tab B shows the first message; after clicking Close, the second messag
 
 - [ ] **Step 7: Verify paste-to-send (single peer only)**
 
-With exactly two tabs open (one peer visible to each), copy an image (e.g. take a screenshot or copy an image from any app) and paste (Ctrl+V) into Tab A's page (not into any specific input — anywhere on the page).
+With exactly two tabs open (one peer visible to each), copy an image (e.g. take a screenshot or copy an image from any app) and paste (Ctrl+V) into Tab A's page (not into any specific input, anywhere on the page).
 Expected: the image is sent to Tab B automatically, appearing in Tab B's receive dialog (or auto-downloading, depending on Tab B's toggle).
 
 - [ ] **Step 8: Verify notification button doesn't crash without a real permission grant**
 
-Click "Enable notifications" in a tab. Expected: the browser's native permission prompt appears (or nothing happens if already decided) — no console errors.
+Click "Enable notifications" in a tab. Expected: the browser's native permission prompt appears (or nothing happens if already decided), no console errors.
 
 - [ ] **Step 9: Stop background dev servers**
 
@@ -1195,12 +1195,12 @@ Click "Enable notifications" in a tab. Expected: the browser's native permission
 kill %1 %2 2>/dev/null || true
 ```
 
-No commit for this task — it's a verification checkpoint. If any step fails, fix the relevant module from Tasks 1-7 before proceeding, then re-run from the failing step.
+No commit for this task; it's a verification checkpoint. If any step fails, fix the relevant module from Tasks 1-7 before proceeding, then re-run from the failing step.
 
 ---
 
 ## Self-Review Notes
 
-- **Spec coverage:** channel protocol extension (Task 1), receive queue + auto-download persistence (Task 2), text send popover with right-click/long-press (Tasks 3, 6), receive dialog with preview/URL-detection/copy (Task 4), notifications + sound (Task 5), paste-to-send single-peer constraint (Task 7), full wiring (Task 7), manual verification of every feature (Task 8) — all design sections covered.
+- **Spec coverage:** channel protocol extension (Task 1), receive queue + auto-download persistence (Task 2), text send popover with right-click/long-press (Tasks 3, 6), receive dialog with preview/URL-detection/copy (Task 4), notifications + sound (Task 5), paste-to-send single-peer constraint (Task 7), full wiring (Task 7), manual verification of every feature (Task 8); all design sections covered.
 - **Placeholder scan:** no TBD/TODO markers; every step has complete code or exact commands with expected output.
 - **Type consistency:** `PeerConnection.sendText`/`onTextReceived` (Task 1) match their usage in `App.tsx`'s `handleSendText` and `connection.onTextReceived` assignment (Task 7); `ReceivedItem` shape (Task 2) matches `ReceiveDialog`'s prop usage (Task 4) and `App.tsx`'s `enqueueReceived` calls (Task 7); `PeerRadar`'s new `onSendText` prop (Task 6) matches `App.tsx`'s `handleSendText` signature passed into it (Task 7); `notifyReceived`/`playBlop`/`requestNotificationPermission` signatures (Task 5) match their call sites in `App.tsx` (Task 7).

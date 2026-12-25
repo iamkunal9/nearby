@@ -110,6 +110,13 @@ export function SettingsMenu({ autoDownload, onAutoDownloadChange }: Props) {
               {NOTIFICATION_HELP[notifications]}
             </p>
           )}
+          <a
+            href="/how-it-works/"
+            target="_blank"
+            className="min-h-[44px] flex items-center text-[14px] text-accent-strong underline underline-offset-4"
+          >
+            How Nearby works
+          </a>
         </div>
       )}
     </div>

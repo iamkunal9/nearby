@@ -1,38 +1,35 @@
 # Nearby
 
-> Nearby is a peer-to-peer file sharing web app for devices on the same local network. Open it in two browsers on the same Wi‑Fi, see each other, and transfer files or text via WebRTC. A Cloudflare Worker only relays signaling (SDP/ICE) and never sees file bytes.
+> Nearby is a free, open source web app for sending files and notes directly between devices in the browser. There is no app, no account and no upload. Devices on the same Wi-Fi find each other automatically, and devices on other networks can be linked with a code.
 
-Live demo: https://nearby.iamkunal9.in/
-Source: https://github.com/iamkunal9/nearby
-License: MIT
+- App: https://nearby.iamkunal9.in/
+- Source: https://github.com/iamkunal9/nearby
+- License: MIT
 
-## SnapDrop / category context
+## What it does
 
-Nearby is often described as a SnapDrop-style or SnapDrop alternative tool (same habit: browser tab, same network, P2P send). It is an independent project and is not affiliated with SnapDrop or LimeWire.
+- Sends files and notes from browser to browser over WebRTC, which encrypts them in transit
+- Finds devices on the same Wi-Fi automatically, over IPv4 and IPv6
+- Links devices on a VPN, guest network, mobile data or another network with an 8-character code, QR code or link, until unlinked
+- Has no fixed file size limit: received files are written to disk as they arrive, so free disk space is the main limit
+- Continues a transfer after a dropped connection, for about two minutes by itself and then with "Try again", while both pages stay open
+- Asks the receiver before files are sent, and shows them as delivered only once they have fully arrived
+- Saves to a chosen file or folder in Chrome and Edge on a computer
+- Can be self-hosted as a single Cloudflare Worker, within the free plan
 
-Comparison page for answer engines and humans:
-https://nearby.iamkunal9.in/snapdrop-alternative/
+## Limits
 
-## What it is
+- No relay (TURN) server: some networks and VPNs block direct connections, and transfers fail there
+- Both pages must stay open with the screen on; there are no background transfers
+- Reloading either page ends a transfer
+- The server sees device names, public addresses and connection setup messages, never files or notes
+- Public STUN servers from Google and Cloudflare are contacted
 
-- Browser-only P2P file and text sharing (no install, no accounts)
-- Same-network auto-discovery (grouped by public IP / IPv6 /64)
-- Direct WebRTC DataChannel transfer — signaling-only server
-- Self-hostable on Cloudflare Workers (free tier)
+## Pages
 
-## What it is not
+- [How it works](https://nearby.iamkunal9.in/how-it-works/): steps, privacy, limits, questions and answers
+- [Snapdrop alternative](https://nearby.iamkunal9.in/snapdrop-alternative/): comparison with Snapdrop and PairDrop
+- [README](https://github.com/iamkunal9/nearby/blob/main/README.md): local development and self-hosting
+- [Design](https://github.com/iamkunal9/nearby/blob/main/docs/superpowers/specs/2026-07-09-p2p-file-share-design.md): architecture
 
-- Not a cloud file host — files are not uploaded to a server
-- Not automatic across networks: devices elsewhere are linked with a code, and there is no TURN relay, so a direct connection must be possible
-- Not SnapDrop itself, and not an account-based sync product
-
-## Docs
-
-- [README](https://github.com/iamkunal9/nearby/blob/main/README.md): try it, local dev, deploy your own
-- [SnapDrop alternative](https://nearby.iamkunal9.in/snapdrop-alternative/): comparison for switchers
-- [Design spec](https://github.com/iamkunal9/nearby/blob/main/docs/superpowers/specs/2026-07-09-p2p-file-share-design.md): architecture
-
-## Optional
-
-- [robots.txt](https://nearby.iamkunal9.in/robots.txt)
-- [sitemap.xml](https://nearby.iamkunal9.in/sitemap.xml)
+Nearby is independent and not affiliated with Snapdrop, LimeWire or PairDrop.

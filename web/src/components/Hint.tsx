@@ -42,6 +42,18 @@ export function Hint({ peers, canDrag, isDropping }: Props) {
   );
 }
 
+/** What this site is, for someone who has just arrived. Opens a tab, as leaving would take this device away. */
+export function About() {
+  return (
+    <p className="px-4 max-w-[440px] text-center text-[14px] text-ink-soft [text-wrap:balance]">
+      Send files and notes straight between your devices. Nothing is uploaded.{" "}
+      <a href="/how-it-works/" target="_blank" className="text-accent-strong underline underline-offset-4">
+        How it works
+      </a>
+    </p>
+  );
+}
+
 /** Nobody else is here yet: say how to change that. */
 export function EmptyRoom({ connected, onLink }: { connected: boolean; onLink: () => void }) {
   const showHelp = useDelayedFlag(connected, HELP_DELAY_MS);

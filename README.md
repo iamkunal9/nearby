@@ -1,36 +1,40 @@
 # Nearby
 
-Peer-to-peer file sharing in the browser. Open the URL on devices on the same network, see them appear, drag a file (or send text) — transfer goes **device-to-device via WebRTC**. The Cloudflare Worker only relays signaling (SDP/ICE); it never sees file bytes.
+Send files and notes straight between your devices, in the browser. No app, no account, and nothing is uploaded.
 
-## Try it
+**Try it:** [nearby.iamkunal9.in](https://nearby.iamkunal9.in/). Open it on two devices on the same Wi-Fi and they find each other.
 
-**Live demo:** [https://nearby.iamkunal9.in/](https://nearby.iamkunal9.in/)
+![Nearby on a computer, with a phone nearby](web/public/og.png)
 
-Open that URL on two devices on the same Wi‑Fi / LAN — no install, no account. Self-hosting is optional if you want your own instance.
+## Features
 
-**Looking for a SnapDrop alternative?** → [nearby.iamkunal9.in/snapdrop-alternative](https://nearby.iamkunal9.in/snapdrop-alternative/) (comparison; Nearby is independent — not affiliated with SnapDrop or LimeWire).
+- **Direct transfers.** Files go from browser to browser over encrypted WebRTC. The server only helps devices connect.
+- **Large files.** Received files are written to disk as they arrive, so free space is the main limit. Tested with 3.1 GB in Chromium, Firefox and WebKit on a Mac.
+- **Survives dropped connections.** A transfer continues where it stopped, as long as both pages stay open.
+- **Works across VPNs and networks.** Devices that can't find each other can be linked with a code, QR code or link.
+- **Asks first.** Files are only sent once the receiver accepts, and only shown as delivered once they have fully arrived.
+- **Save where you want.** Pick a file or folder up front in Chrome and Edge on a computer, or save everything at once.
+- **Easy to self-host.** One Cloudflare Worker, within the free plan.
+
+More detail: [how it works](https://nearby.iamkunal9.in/how-it-works/) and [Nearby compared with Snapdrop and PairDrop](https://nearby.iamkunal9.in/snapdrop-alternative/).
 
 ## FAQ
 
-### What is Nearby?
-
-Nearby is a **peer-to-peer file sharing** web app. Devices on the same local network see each other automatically and send files or text **directly browser-to-browser** over WebRTC.
-
-### Is Nearby a SnapDrop alternative?
-
-**Yes, in the same category** — same habit (browser tabs on one Wi‑Fi, P2P send), different product. Nearby is MIT-licensed and self-hostable on Cloudflare. It is **not** SnapDrop and is **not** affiliated with LimeWire. Details: [SnapDrop alternative](https://nearby.iamkunal9.in/snapdrop-alternative/).
-
 ### Are files uploaded to a server?
 
-**No.** File bytes never go through the server. A Cloudflare Worker only relays signaling (SDP/ICE) so peers can find each other and open a WebRTC connection.
+No. The Cloudflare Worker only relays the messages two browsers need to connect. It never sees files or notes.
 
-### Do both devices need the same Wi‑Fi?
+### Do both devices need the same Wi-Fi?
 
-**For finding each other automatically, yes.** Devices are grouped by public IP (IPv4, or IPv6 `/64`). If one is on a VPN or another network, link them once with a code or QR code. There is no relay, so a direct connection between them must still be possible.
+To find each other automatically, yes. If one is on a VPN, a guest network or mobile data, link them once with a code. There is no relay, so a direct connection between them must still be possible, and some networks and VPNs block that.
 
-### Can I host my own instance?
+### Can I lock my phone during a transfer?
 
-**Yes.** Deploy it to your Cloudflare account — see [Deploy your own](#deploy-your-own-cloudflare) below. Source: [github.com/iamkunal9/nearby](https://github.com/iamkunal9/nearby).
+No. Keep the page open and the screen on, because phones pause pages in the background.
+
+### Is Nearby a Snapdrop alternative?
+
+Yes. It does the same job, but it is a separate project and not affiliated with Snapdrop, LimeWire or PairDrop.
 
 ## Stack
 
@@ -39,23 +43,23 @@ Nearby is a **peer-to-peer file sharing** web app. Devices on the same local net
 | Signaling | Cloudflare Worker + Durable Object (WebSocket hibernation) |
 | Frontend | React 19 + Vite + TypeScript + Tailwind |
 | Package manager | [Bun](https://bun.sh) workspaces |
-| Discovery | Room keyed by public IP (`CF-Connecting-IP`; IPv6 uses `/64` prefix) |
+| Discovery | Rooms by public IP (IPv6 uses the `/64` prefix), by IPv4 and IPv6 pair, or by link code |
 
 ## Prerequisites
 
 - [Bun](https://bun.sh) ≥ 1.4
 - A [Cloudflare](https://dash.cloudflare.com) account (free tier is enough)
-- [Wrangler](https://developers.cloudflare.com/workers/wrangler/) is installed with the project — no global install required
+- [Wrangler](https://developers.cloudflare.com/workers/wrangler/) is installed with the project, no global install required
 
 ## Quick start (local)
 
 ```bash
 bun install
 
-# Terminal 1 — the whole app as deployed (http://localhost:8787)
+# Terminal 1: the whole app as deployed (http://localhost:8787)
 bun run dev:worker
 
-# Terminal 2 — frontend with live reload (Vite, usually http://localhost:5173)
+# Terminal 2: frontend with live reload (Vite, usually http://localhost:5173)
 bun run dev:web
 ```
 
@@ -110,7 +114,7 @@ wrangler.toml   Deploys both as one Worker
 docs/     Design specs and implementation notes
 ```
 
-`web/src/lib/protocol.ts` deliberately duplicates `worker/src/protocol.ts` — the packages do not import each other.
+`web/src/lib/protocol.ts` deliberately duplicates `worker/src/protocol.ts`, because the packages do not import each other.
 
 ## Security / privacy notes
 
@@ -121,4 +125,4 @@ docs/     Design specs and implementation notes
 
 ## License
 
-MIT — see [LICENSE.md](./LICENSE.md).
+MIT, see [LICENSE.md](./LICENSE.md).

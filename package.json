@@ -2,7 +2,7 @@
   "name": "nearby",
   "private": true,
   "version": "0.1.0",
-  "description": "Nearby — P2P file sharing over WebRTC on the same network. Self-host on Cloudflare Workers.",
+  "description": "Nearby: send files and notes directly between your devices in the browser. No app, no account, no upload.",
   "homepage": "https://nearby.iamkunal9.in/",
   "repository": {
     "type": "git",

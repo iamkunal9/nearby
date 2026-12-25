@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityPanel } from "./components/ActivityPanel";
 import { ConfirmSendDialog } from "./components/ConfirmSendDialog";
 import { useCards } from "./components/cards";
-import { EmptyRoom, Hint } from "./components/Hint";
+import { About, EmptyRoom, Hint } from "./components/Hint";
 import { PencilIcon } from "./components/icons";
 import { LinkDialog } from "./components/LinkDialog";
 import { NoteDialog } from "./components/NoteDialog";
@@ -202,6 +202,7 @@ export default function App() {
                       <EmptyRoom connected={connected} onLink={openLink} />
                     </div>
                   )}
+                  <About />
                 </>
               ) : (
                 <PeerArea

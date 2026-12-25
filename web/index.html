@@ -4,115 +4,61 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <title>Nearby — Share files on your Wi‑Fi (P2P, no upload)</title>
-    <meta
-      name="description"
-      content="Nearby lets devices on the same Wi‑Fi share files and text directly in the browser via WebRTC. No accounts, no installs, nothing uploaded to a server. Free and open source."
-    />
-    <meta
-      name="keywords"
-      content="Nearby, P2P file sharing, WebRTC, share files WiFi, local network file transfer, peer to peer, no upload, open source, Cloudflare Workers"
-    />
+    <title>Nearby: send files between your devices in the browser</title>
+    <meta name="description" content="Send files and notes between your phone and computer in the browser. No app, no account, no upload. Devices on the same Wi-Fi find each other. Free and open source." />
     <meta name="author" content="iamkunal9" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#d5602f" />
     <link rel="canonical" href="https://nearby.iamkunal9.in/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="llms" href="/llms.txt" type="text/plain" title="LLM context for Nearby" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Nearby" />
     <meta property="og:url" content="https://nearby.iamkunal9.in/" />
-    <meta property="og:title" content="Nearby — Share files on your Wi‑Fi" />
-    <meta
-      property="og:description"
-      content="Same Wi‑Fi devices see each other and transfer files or text via WebRTC — no accounts, no uploads. Free and open source."
-    />
+    <meta property="og:title" content="Nearby: send files between your devices" />
+    <meta property="og:description" content="Open one page on two devices and send files or notes straight between them. No app, no account, no upload. Free and open source." />
+    <meta property="og:image" content="https://nearby.iamkunal9.in/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Two devices finding each other in Nearby" />
     <meta property="og:locale" content="en_US" />
-
-    <!-- Twitter / X -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Nearby — Share files on your Wi‑Fi" />
-    <meta
-      name="twitter:description"
-      content="P2P file sharing in the browser. Same-network auto-discovery, WebRTC transfers, no server-side uploads."
-    />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "WebApplication",
-            "@id": "https://nearby.iamkunal9.in/#app",
-            "name": "Nearby",
-            "url": "https://nearby.iamkunal9.in/",
-            "description": "Nearby lets devices on the same local network share files and text directly browser-to-browser via WebRTC. The server only relays signaling and never sees file bytes.",
-            "applicationCategory": "UtilitiesApplication",
-            "operatingSystem": "Any",
-            "browserRequirements": "Requires a modern browser with WebRTC",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            },
-            "isAccessibleForFree": true,
-            "license": "https://github.com/iamkunal9/nearby/blob/main/LICENSE.md",
-            "codeRepository": "https://github.com/iamkunal9/nearby",
-            "author": {
-              "@type": "Person",
-              "name": "iamkunal9",
-              "url": "https://github.com/iamkunal9"
-            }
-          },
-          {
-            "@type": "FAQPage",
-            "@id": "https://nearby.iamkunal9.in/#faq",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What is Nearby?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Nearby is a peer-to-peer file sharing web app. Open it on devices on the same Wi‑Fi to share files or text directly browser-to-browser via WebRTC — no accounts and no uploads to a server."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Are my files uploaded to a server?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. File and text bytes travel on a direct WebRTC DataChannel between devices. The Cloudflare Worker only relays signaling messages (SDP/ICE) for discovery and connection setup."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Do devices need to be on the same network?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Devices on the same Wi-Fi find each other automatically. If one is on a VPN or another network, you can link them with a code. There is no relay, so a direct connection between them must still be possible."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Is Nearby a SnapDrop alternative?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Nearby offers the same core habit as classic SnapDrop — open a browser tab on the same network and send files peer-to-peer — as a separate open-source project you can self-host on Cloudflare. It is not affiliated with SnapDrop or LimeWire. See https://nearby.iamkunal9.in/snapdrop-alternative/ for a full comparison."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Can I self-host Nearby?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. The open-source project deploys to Cloudflare as a single Worker that serves the app and handles signaling. See the GitHub README for Bun-based install and deploy steps."
-                }
-              }
-            ]
-          }
-        ]
+        "@type": "WebApplication",
+        "@id": "https://nearby.iamkunal9.in/#app",
+        "name": "Nearby",
+        "url": "https://nearby.iamkunal9.in/",
+        "description": "Send files and notes between your phone and computer in the browser. No app, no account, no upload. Devices on the same Wi-Fi find each other. Free and open source.",
+        "image": "https://nearby.iamkunal9.in/og.png",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebRTC",
+        "featureList": [
+          "Send files and notes directly between browsers",
+          "Automatic discovery on the same Wi-Fi",
+          "Link devices on other networks with a code or QR code",
+          "Large files are written to disk as they arrive",
+          "Transfers continue after a dropped connection"
+        ],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://github.com/iamkunal9/nearby/blob/main/LICENSE.md",
+        "sameAs": [
+          "https://github.com/iamkunal9/nearby"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "iamkunal9",
+          "url": "https://github.com/iamkunal9"
+        }
       }
     </script>
   </head>
@@ -120,20 +66,24 @@
     <div id="root"></div>
     <noscript>
       <main>
-        <h1>Nearby</h1>
+        <h1>Nearby: send files between your devices</h1>
         <p>
-          Share files and text between devices on the same Wi‑Fi — directly in the browser via
-          WebRTC. No accounts, no installs, nothing uploaded to a server.
+          Open this page on two devices. They find each other on the same Wi-Fi, and files and notes go straight from one
+          browser to the other. No app, no account, and nothing is uploaded.
         </p>
+        <ul>
+          <li>No fixed file size limit: received files are written to disk as they arrive.</li>
+          <li>You accept files before they are sent to you.</li>
+          <li>A dropped connection continues by itself while both pages stay open.</li>
+          <li>On a VPN, guest network or mobile data, link devices with a code, QR code or link.</li>
+          <li>Free and open source under the MIT license.</li>
+        </ul>
         <p>
-          Looking for a SnapDrop alternative?
-          <a href="/snapdrop-alternative/">Compare Nearby to SnapDrop</a>.
+          <a href="/how-it-works/">How it works, with questions and answers</a>.
+          <a href="/snapdrop-alternative/">Nearby compared with Snapdrop and PairDrop</a>.
+          <a href="https://github.com/iamkunal9/nearby">Source code</a>.
         </p>
-        <p>
-          JavaScript is required to use the app.
-          Source:
-          <a href="https://github.com/iamkunal9/nearby">github.com/iamkunal9/nearby</a>.
-        </p>
+        <p>Nearby needs JavaScript to run.</p>
       </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

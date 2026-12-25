@@ -10,11 +10,11 @@
 
 ## Global Constraints
 
-- Same-network-only discovery (room = client's public IP fingerprint) — no cross-network pairing, no TURN relay.
-- Server (Worker/Durable Object) must never receive file bytes — signaling messages only.
+- Same-network-only discovery (room = client's public IP fingerprint), no cross-network pairing, no TURN relay.
+- Server (Worker/Durable Object) must never receive file bytes, only signaling messages.
 - All infra on Cloudflare free tier: Cloudflare Pages (frontend) + Workers/Durable Objects (signaling).
 - File transfer must stream/chunk rather than buffer whole files in memory (supports large files).
-- Git commits must NOT include any author/co-author attribution beyond the repo owner (`iamkunal9`) — no `Co-Authored-By` lines, no assistant name in commit messages.
+- Git commits must NOT include any author/co-author attribution beyond the repo owner (`iamkunal9`), no `Co-Authored-By` lines, no assistant name in commit messages.
 - New GitHub repo created under the `iamkunal9` account via `gh` CLI (already authenticated).
 - Final acceptance test is on the live Cloudflare deployment, tested from real browsers, not just local dev.
 
@@ -33,8 +33,8 @@ D:/share/
 │   ├── wrangler.toml
 │   ├── vitest.config.ts
 │   ├── src/
-│   │   ├── index.ts              # Worker fetch handler — routes to Durable Object by IP
-│   │   ├── room.ts               # Room Durable Object — peer registry + signaling relay
+│   │   ├── index.ts              # Worker fetch handler, routes to Durable Object by IP
+│   │   ├── room.ts               # Room Durable Object, peer registry + signaling relay
 │   │   └── protocol.ts           # Shared message types (client<->server)
 │   └── test/
 │       └── index.test.ts
@@ -244,7 +244,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 3: Room Durable Object — peer registry + signaling relay
+### Task 3: Room Durable Object: peer registry + signaling relay
 
 **Files:**
 - Create: `worker/src/room.ts`
@@ -252,7 +252,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `PeerInfo`, `ClientMessage`, `ServerMessage`, `SignalPayload` from `worker/src/protocol.ts` (Task 2).
-- Produces: `Room` class (Durable Object) with `fetch(request: Request): Promise<Response>`, `webSocketMessage`, `webSocketClose`, `webSocketError` handlers — consumed by `worker/src/index.ts` (Task 4).
+- Produces: `Room` class (Durable Object) with `fetch(request: Request): Promise<Response>`, `webSocketMessage`, `webSocketClose`, `webSocketError` handlers, consumed by `worker/src/index.ts` (Task 4).
 
 - [ ] **Step 1: Write the failing test for missing-peerId rejection**
 
@@ -279,7 +279,7 @@ describe("Room signaling", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && pnpm test`
-Expected: FAIL — `worker/src/index.ts` does not exist yet, or requests error out (no route defined). This is expected at this point since Task 4 creates `index.ts`; note this test file will be exercised for real once Task 4 is done. For now, confirm the test *runner* itself works by temporarily pointing it at `room.ts`'s exported `Room.prototype.fetch` directly:
+Expected: FAIL. `worker/src/index.ts` does not exist yet, or requests error out (no route defined). This is expected at this point since Task 4 creates `index.ts`; note this test file will be exercised for real once Task 4 is done. For now, confirm the test *runner* itself works by temporarily pointing it at `room.ts`'s exported `Room.prototype.fetch` directly:
 
 ```typescript
 // worker/test/room.test.ts (temporary direct-unit variant, replaced in Task 4's step)
@@ -417,7 +417,7 @@ export class Room implements DurableObject {
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && pnpm test`
-Expected: PASS — both assertions green.
+Expected: PASS. Both assertions green.
 
 - [ ] **Step 5: Commit**
 
@@ -428,7 +428,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 4: Worker entry point — route by IP fingerprint
+### Task 4: Worker entry point: route by IP fingerprint
 
 **Files:**
 - Create: `worker/src/index.ts`
@@ -437,7 +437,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `Room` class from `worker/src/room.ts` (Task 3).
-- Produces: default-exported Worker `fetch` handler; `Env` interface with `ROOM: DurableObjectNamespace` — this is the deployed entry point referenced by `worker/wrangler.toml`'s `main`.
+- Produces: default-exported Worker `fetch` handler; `Env` interface with `ROOM: DurableObjectNamespace`; this is the deployed entry point referenced by `worker/wrangler.toml`'s `main`.
 
 - [ ] **Step 1: Write worker/vitest.config.ts**
 
@@ -487,7 +487,7 @@ describe("Worker routing", () => {
 - [ ] **Step 3: Run test to verify it fails**
 
 Run: `cd worker && pnpm test`
-Expected: FAIL — `worker/src/index.ts` not found (no `main` entry to route the request).
+Expected: FAIL. `worker/src/index.ts` not found (no `main` entry to route the request).
 
 - [ ] **Step 4: Implement worker/src/index.ts**
 
@@ -518,7 +518,7 @@ export default {
 - [ ] **Step 5: Run test to verify it passes**
 
 Run: `cd worker && pnpm test`
-Expected: PASS — all three tests green.
+Expected: PASS. All three tests green.
 
 - [ ] **Step 6: Commit**
 
@@ -543,7 +543,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 - Create: `web/src/index.css`
 
 **Interfaces:**
-- Produces: running Vite dev server rendering a placeholder `App` component — the mount point later tasks (DeviceList, DropZone, TransferProgress) attach to.
+- Produces: running Vite dev server rendering a placeholder `App` component, the mount point later tasks (DeviceList, DropZone, TransferProgress) attach to.
 
 - [ ] **Step 1: Create web/package.json**
 
@@ -710,8 +710,8 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 - Test: `web/test/useStore.test.ts`
 
 **Interfaces:**
-- Consumes: nothing (protocol.ts mirrors `worker/src/protocol.ts` types by hand — no cross-package import since worker and web are deployed independently).
-- Produces: `useStore` Zustand hook with state `{ peers: PeerInfo[], transfers: Record<string, TransferState>, myPeerId: string, myDeviceName: string }` and actions `setPeers`, `addPeer`, `removePeer`, `upsertTransfer` — consumed by `web/src/lib/signaling.ts` (Task 7), `web/src/lib/webrtc.ts` (Task 8), and all components (Task 9).
+- Consumes: nothing (protocol.ts mirrors `worker/src/protocol.ts` types by hand, no cross-package import since worker and web are deployed independently).
+- Produces: `useStore` Zustand hook with state `{ peers: PeerInfo[], transfers: Record<string, TransferState>, myPeerId: string, myDeviceName: string }` and actions `setPeers`, `addPeer`, `removePeer`, `upsertTransfer`, consumed by `web/src/lib/signaling.ts` (Task 7), `web/src/lib/webrtc.ts` (Task 8), and all components (Task 9).
 
 - [ ] **Step 1: Create web/src/lib/protocol.ts**
 
@@ -780,7 +780,7 @@ describe("useStore", () => {
 - [ ] **Step 3: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `../src/store/useStore` not found.
+Expected: FAIL. `../src/store/useStore` not found.
 
 - [ ] **Step 4: Implement web/src/store/useStore.ts**
 
@@ -857,7 +857,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `ClientMessage`, `ServerMessage` from `web/src/lib/protocol.ts` (Task 6).
-- Produces: `SignalingClient` class with `constructor(url: string, peerId: string, deviceName: string)`, methods `connect(): void`, `send(message: ClientMessage): void`, `close(): void`, and event hooks `onMessage: (msg: ServerMessage) => void`, `onOpen: () => void`, `onClose: () => void` — consumed by `web/src/App.tsx` (Task 9) and `web/src/lib/webrtc.ts` (Task 8).
+- Produces: `SignalingClient` class with `constructor(url: string, peerId: string, deviceName: string)`, methods `connect(): void`, `send(message: ClientMessage): void`, `close(): void`, and event hooks `onMessage: (msg: ServerMessage) => void`, `onOpen: () => void`, `onClose: () => void`, consumed by `web/src/App.tsx` (Task 9) and `web/src/lib/webrtc.ts` (Task 8).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -919,7 +919,7 @@ describe("SignalingClient", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `../src/lib/signaling` not found.
+Expected: FAIL. `../src/lib/signaling` not found.
 
 - [ ] **Step 3: Implement web/src/lib/signaling.ts**
 
@@ -983,7 +983,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `SignalPayload` from `web/src/lib/protocol.ts` (Task 6); designed to be driven by `SignalingClient` events from `web/src/lib/signaling.ts` (Task 7).
-- Produces: `PeerConnection` class with `constructor(onIceCandidate: (candidate: RTCIceCandidateInit) => void)`, `createOffer(): Promise<string>`, `acceptOffer(sdp: string): Promise<string>`, `acceptAnswer(sdp: string): Promise<void>`, `addIceCandidate(candidate: RTCIceCandidateInit): Promise<void>`, `sendFile(file: File, onProgress: (bytesSent: number) => void): Promise<void>`, `onFileReceived: (file: Blob, name: string) => void`, `onProgress: (bytesReceived: number, totalBytes: number) => void` — consumed by `web/src/App.tsx` (Task 9). Chunk size constant `CHUNK_SIZE = 16384` and buffered-amount threshold `BUFFERED_AMOUNT_LOW_THRESHOLD = 1_048_576` are exported for reuse in tests and UI progress math.
+- Produces: `PeerConnection` class with `constructor(onIceCandidate: (candidate: RTCIceCandidateInit) => void)`, `createOffer(): Promise<string>`, `acceptOffer(sdp: string): Promise<string>`, `acceptAnswer(sdp: string): Promise<void>`, `addIceCandidate(candidate: RTCIceCandidateInit): Promise<void>`, `sendFile(file: File, onProgress: (bytesSent: number) => void): Promise<void>`, `onFileReceived: (file: Blob, name: string) => void`, `onProgress: (bytesReceived: number, totalBytes: number) => void`, consumed by `web/src/App.tsx` (Task 9). Chunk size constant `CHUNK_SIZE = 16384` and buffered-amount threshold `BUFFERED_AMOUNT_LOW_THRESHOLD = 1_048_576` are exported for reuse in tests and UI progress math.
 
 - [ ] **Step 1: Write the failing test for chunk math (pure logic, no real RTCPeerConnection needed)**
 
@@ -1014,7 +1014,7 @@ describe("chunking math", () => {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cd web && pnpm test`
-Expected: FAIL — `../src/lib/webrtc` not found.
+Expected: FAIL. `../src/lib/webrtc` not found.
 
 - [ ] **Step 3: Implement web/src/lib/webrtc.ts**
 
@@ -1146,7 +1146,7 @@ export class PeerConnection {
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd web && pnpm test`
-Expected: PASS — all four chunk-math assertions green. (Full `RTCPeerConnection` negotiation is exercised manually in Task 10's two-tab browser test, since jsdom has no real WebRTC implementation.)
+Expected: PASS. All four chunk-math assertions green. (Full `RTCPeerConnection` negotiation is exercised manually in Task 10's two-tab browser test, since jsdom has no real WebRTC implementation.)
 
 - [ ] **Step 5: Commit**
 
@@ -1157,7 +1157,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 ---
 
-### Task 9: UI components — DeviceList, DropZone, TransferProgress, App wiring
+### Task 9: UI components: DeviceList, DropZone, TransferProgress, App wiring
 
 **Files:**
 - Create: `web/src/components/DeviceList.tsx`
@@ -1167,7 +1167,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 
 **Interfaces:**
 - Consumes: `useStore` (Task 6), `SignalingClient` (Task 7), `PeerConnection` (Task 8).
-- Produces: fully wired `App` component — the deliverable tested manually in Task 10.
+- Produces: fully wired `App` component, the deliverable tested manually in Task 10.
 
 - [ ] **Step 1: Create web/src/components/DeviceList.tsx**
 
@@ -1406,7 +1406,7 @@ export default function App() {
 - [ ] **Step 5: Run existing test suite to confirm nothing broke**
 
 Run: `cd web && pnpm test`
-Expected: PASS — store, signaling, and webrtc unit tests still green (no test targets `App.tsx` directly; it's covered by the manual browser test in Task 10).
+Expected: PASS. Store, signaling, and webrtc unit tests still green (no test targets `App.tsx` directly; it's covered by the manual browser test in Task 10).
 
 - [ ] **Step 6: Commit**
 
@@ -1459,7 +1459,7 @@ Expected: transfer completes without the tab freezing or the browser tab crashin
 - [ ] **Step 6: Verify mid-transfer cancellation is handled cleanly**
 
 Start a large-file transfer, then close Tab B (the receiver) partway through.
-Expected: Tab A does not hang indefinitely — the UI should not claim "complete" for a transfer that never finished (acceptable minimum bar: progress simply stops advancing; no crash, no incorrect "complete" status).
+Expected: Tab A does not hang indefinitely; the UI should not claim "complete" for a transfer that never finished (acceptable minimum bar: progress simply stops advancing; no crash, no incorrect "complete" status).
 
 - [ ] **Step 7: Stop background dev servers**
 
@@ -1468,7 +1468,7 @@ Run:
 kill %1 %2 2>/dev/null || true
 ```
 
-No commit for this task — it's a verification checkpoint. If any step fails, fix the relevant module from Tasks 2-9 before proceeding, then re-run this task from Step 1.
+No commit for this task; it's a verification checkpoint. If any step fails, fix the relevant module from Tasks 2-9 before proceeding, then re-run this task from Step 1.
 
 ---
 
@@ -1477,7 +1477,7 @@ No commit for this task — it's a verification checkpoint. If any step fails, f
 **Files:**
 - Create: `CLAUDE.md` (via the `init` skill, not hand-written)
 
-**Interfaces:** none — documentation only.
+**Interfaces:** none, documentation only.
 
 - [ ] **Step 1: Invoke the init skill**
 
@@ -1495,7 +1495,7 @@ git -c user.name="iamkunal9" -c user.email="x-research@credshields.com" commit -
 ### Task 12: Cloudflare deployment (Worker + Pages)
 
 **Files:**
-- Modify: `web/src/App.tsx` (only the `SIGNALING_URL` env source, no logic change — production URL comes from a Pages env var set in Step 5)
+- Modify: `web/src/App.tsx` (only the `SIGNALING_URL` env source, no logic change; production URL comes from a Pages env var set in Step 5)
 
 **Interfaces:**
 - Consumes: `worker/wrangler.toml` (Task 2), built `web/dist` output (Task 5's Vite config).
@@ -1506,7 +1506,7 @@ Run:
 ```bash
 cd worker && pnpm exec wrangler login
 ```
-Expected: opens a browser window for OAuth login to Cloudflare; on success, prints "Successfully logged in." This step is interactive — the user must complete the browser login themselves if running non-interactively isn't possible.
+Expected: opens a browser window for OAuth login to Cloudflare; on success, prints "Successfully logged in." This step is interactive; the user must complete the browser login themselves if running non-interactively isn't possible.
 
 - [ ] **Step 2: Deploy the Worker**
 
@@ -1514,7 +1514,7 @@ Run:
 ```bash
 cd worker && pnpm exec wrangler deploy
 ```
-Expected: output includes a deployed URL like `https://p2p-file-share-signaling.<account-subdomain>.workers.dev`. Record this URL — it's needed in Step 4.
+Expected: output includes a deployed URL like `https://p2p-file-share-signaling.<account-subdomain>.workers.dev`. Record this URL; it's needed in Step 4.
 
 - [ ] **Step 3: Build the web app for production**
 
@@ -1541,9 +1541,9 @@ cd web && pnpm exec wrangler pages deploy dist --project-name=p2p-file-share
 ```
 Expected: prompts to create a new Pages project on first run (accept defaults), then prints a deployment URL like `https://p2p-file-share.pages.dev`.
 
-- [ ] **Step 6: Commit the production env file reference (not the file itself — it's gitignored)**
+- [ ] **Step 6: Commit the production env file reference (not the file itself; it's gitignored)**
 
-`.env.production` and `.env.local` are already excluded via `.gitignore`'s absence of a `dist/`-only rule — confirm they're untracked:
+`.env.production` and `.env.local` are already excluded via `.gitignore`'s absence of a `dist/`-only rule; confirm they're untracked:
 ```bash
 git status --short
 ```
@@ -1580,7 +1580,7 @@ Expected: transfer completes without errors; verify file integrity by comparing 
 - [ ] **Step 4: Verify two devices on different networks do NOT see each other**
 
 With one device on Wi-Fi and another on a different network (e.g., mobile data with Wi-Fi off), open the app on both.
-Expected: neither device appears in the other's device list — confirms the same-network-only room-by-IP design is working as intended, not accidentally leaking cross-network visibility.
+Expected: neither device appears in the other's device list, which confirms the same-network-only room-by-IP design is working as intended, not accidentally leaking cross-network visibility.
 
 No commit for this task. If any step fails, return to the relevant earlier task, fix, redeploy via Task 12, and re-run this verification.
 
@@ -1588,6 +1588,6 @@ No commit for this task. If any step fails, return to the relevant earlier task,
 
 ## Self-Review Notes
 
-- **Spec coverage:** web-only platform (Task 5-9), same-network auto-discovery via IP-keyed Durable Object rooms (Task 3-4), signaling-only server (Task 3's relay-only message handling), Cloudflare-native deployment (Task 12), large-file/streaming support (Task 8's chunking + Task 10/13's large-file verification), error handling for drops/backpressure (Task 8's `bufferedamountlow` handling, Task 10 Step 6), GitHub repo under `iamkunal9` (Task 1), no-attribution commits (Global Constraints + every commit step), CLAUDE.md (Task 11), live deployment as final test (Task 13) — all covered.
+- **Spec coverage:** web-only platform (Task 5-9), same-network auto-discovery via IP-keyed Durable Object rooms (Task 3-4), signaling-only server (Task 3's relay-only message handling), Cloudflare-native deployment (Task 12), large-file/streaming support (Task 8's chunking + Task 10/13's large-file verification), error handling for drops/backpressure (Task 8's `bufferedamountlow` handling, Task 10 Step 6), GitHub repo under `iamkunal9` (Task 1), no-attribution commits (Global Constraints + every commit step), CLAUDE.md (Task 11), live deployment as final test (Task 13); all covered.
 - **Placeholder scan:** no TBD/TODO markers; all steps include complete code or exact commands with expected output.
 - **Type consistency:** `PeerInfo`, `SignalPayload`, `ClientMessage`, `ServerMessage` are defined identically in `worker/src/protocol.ts` (Task 2) and `web/src/lib/protocol.ts` (Task 6); `PeerConnection`'s method names (`createOffer`, `acceptOffer`, `acceptAnswer`, `addIceCandidate`, `sendFile`) defined in Task 8 match their usage in Task 9's `App.tsx` exactly; `TransferState` fields defined in Task 6 match usage in Task 9's `TransferProgress.tsx` and `App.tsx`.

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How Nearby works: send files between browsers, no upload</title>
+    <meta name="description" content="How to send files between a phone and a computer in the browser, what the server sees, file size limits, and how to link devices on a VPN or another network." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#d5602f" />
+    <link rel="canonical" href="https://nearby.iamkunal9.in/how-it-works/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/pages.css" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Nearby" />
+    <meta property="og:url" content="https://nearby.iamkunal9.in/how-it-works/" />
+    <meta property="og:title" content="How Nearby works: send files between browsers, no upload" />
+    <meta property="og:description" content="How to send files between a phone and a computer in the browser, what the server sees, file size limits, and how to link devices on a VPN or another network." />
+    <meta property="og:image" content="https://nearby.iamkunal9.in/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Two devices finding each other in Nearby" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <main>
+      <p><a href="/">&larr; Open Nearby</a></p>
+      <h1>How Nearby works</h1>
+      <p class="lede">
+        Nearby sends files and notes straight from one browser to another. There is no app to install, no account, and
+        nothing is uploaded to a server.
+      </p>
+      <p><a class="cta" href="/">Open Nearby</a> <a class="cta secondary" href="https://github.com/iamkunal9/nearby">Source code</a></p>
+
+      <h2>Send a file in three steps</h2>
+      <ol>
+        <li>Open <a href="/">nearby.iamkunal9.in</a> on both devices. On the same Wi-Fi they find each other by themselves.</li>
+        <li>Select the other device and choose files, or drop files onto it from a computer. You can also send a note.</li>
+        <li>The other device accepts, and the files go across directly. You see them as delivered once they have fully arrived.</li>
+      </ol>
+
+      <h2>Devices on a VPN or another network</h2>
+      <p>
+        Devices are matched by network address, so one on a VPN, a guest network or mobile data won't show up by itself. Select
+        <strong>Can't see a device?</strong> at the bottom of the app, show a code on one device, and scan or type it on the
+        other. They stay linked, on any network, until you unlink them.
+      </p>
+
+      <h2>What the server sees</h2>
+      <ul>
+        <li><strong>It sees</strong> device names, public network addresses and the messages two browsers need to connect.</li>
+        <li><strong>It never sees</strong> your files, their names or your notes. Those travel over WebRTC, which encrypts them between the two devices.</li>
+      </ul>
+
+      <h2>Limits worth knowing</h2>
+      <ul>
+        <li>Keep the page open on both devices, with the screen on, until a transfer is done. Phones pause pages in the background.</li>
+        <li>There is no relay server. If a network or VPN blocks direct connections, the transfer can't go through.</li>
+        <li>Private browsing windows have much less storage, so large files may not fit there.</li>
+      </ul>
+
+      <h2>Questions and answers</h2>
+      <h3>Is there a file size limit?</h3>
+      <p>No fixed one. Files are written to disk as they arrive, so free space is the main limit. We tested a 3.1 GB file with the Chromium, Firefox and WebKit browser engines on a Mac.</p>
+      <h3>What happens if the connection drops?</h3>
+      <p>The transfer waits about two minutes and continues by itself from where it stopped. After that, "Try again" picks it up. Both pages have to stay open, because reloading either one ends the transfer.</p>
+      <h3>Can someone send me files without asking?</h3>
+      <p>No, you accept or decline files first. Short notes do arrive without asking.</p>
+      <h3>Where are received files saved?</h3>
+      <p>In your downloads, when you select Save. In Chrome and Edge on a computer you can also pick a file or folder up front.</p>
+      <h3>Why can't my devices see each other?</h3>
+      <p>Check that both are on the same Wi-Fi and have the page open. A VPN, iCloud Private Relay or a guest network keeps them apart, and linking them with a code solves that.</p>
+      <h3>Which outside services are contacted?</h3>
+      <p>Public STUN servers from Google and Cloudflare, which tell each browser its own public address.</p>
+      <h3>Can I run my own copy?</h3>
+      <p>Yes. Nearby is open source under the MIT license and runs as a single Cloudflare Worker, which fits the free plan. The <a href="https://github.com/iamkunal9/nearby#deploy-your-own-cloudflare">README has the steps</a>.</p>
+
+      <footer>
+        <a href="/">Open Nearby</a> &middot; <a href="/snapdrop-alternative/">Compared with Snapdrop and PairDrop</a> &middot;
+        <a href="https://github.com/iamkunal9/nearby">Source code</a>
+      </footer>
+    </main>
+  </body>
+</html>
