@@ -24,6 +24,7 @@
 - Reloading either page ends a transfer
 - The server sees device names, public addresses and connection setup messages, never files or notes
 - Public STUN servers from Google and Cloudflare are contacted
+- The public site counts visits with Cloudflare Web Analytics, without cookies; self-hosted copies do not
 
 ## Pages
 

@@ -72,7 +72,9 @@
       <h3>Why can't my devices see each other?</h3>
       <p>Check that both are on the same Wi-Fi and have the page open. A VPN, iCloud Private Relay or a guest network keeps them apart, and linking them with a code solves that.</p>
       <h3>Which outside services are contacted?</h3>
-      <p>Public STUN servers from Google and Cloudflare, which tell each browser its own public address.</p>
+      <p>Public STUN servers from Google and Cloudflare, which tell each browser its own public address. This site also counts visits with Cloudflare Web Analytics.</p>
+      <h3>Does Nearby track me?</h3>
+      <p>No. The visit counter uses no cookies and doesn't follow you to other sites. It records things like the page, the referring site, the country and the browser, never your files, notes, device names or link codes. Copies you host yourself don't count anything.</p>
       <h3>Can I run my own copy?</h3>
       <p>Yes. Nearby is open source under the MIT license and runs as a single Cloudflare Worker, which fits the free plan. The <a href="https://github.com/iamkunal9/nearby#deploy-your-own-cloudflare">README has the steps</a>.</p>
 
@@ -81,5 +83,6 @@
         <a href="https://github.com/iamkunal9/nearby">Source code</a>
       </footer>
     </main>
+    <script type="module" src="/analytics.js"></script>
   </body>
 </html>

@@ -122,6 +122,7 @@ docs/     Design specs and implementation notes
 - Signaling messages (peer names, SDP/ICE) pass through your Worker; file contents do not.
 - Automatic discovery is same-network only (public IP, or IPv6 `/64`). Across networks, devices only meet through a link code the user shared. Anyone with that code can see the devices linked by it.
 - Browsers contact public STUN servers (Google, Cloudflare) to learn their own addresses, and send both to your Worker to match IPv4 and IPv6 devices on one Wi-Fi.
+- `web/public/analytics.js` counts visits with Cloudflare Web Analytics on nearby.iamkunal9.in only. Your own copy reports nothing.
 
 ## License
 
