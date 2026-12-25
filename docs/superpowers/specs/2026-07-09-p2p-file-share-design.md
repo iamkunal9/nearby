@@ -22,7 +22,7 @@ A browser-based, peer-to-peer file sharing tool inspired by SnapDrop's ideology:
 | NAT traversal | Public STUN servers (Google/Cloudflare) | No TURN — same-network peers connect directly |
 | Signaling server | Cloudflare Worker + Durable Object, TypeScript | Native `WebSocket` API + WebSocket Hibernation API (not Node's `ws` package — doesn't run in Workers runtime) |
 | Room/peer grouping | Durable Object keyed by network fingerprint derived from client IP | Recreates SnapDrop's "devices on your network" auto-discovery |
-| File chunking | Native `ArrayBuffer` slicing over DataChannel, streamed (not buffered whole in memory) | Handles large files without exhausting RAM |
+| File chunking | Native `ArrayBuffer` slicing over DataChannel, streamed to disk as it arrives (origin private file system, or a place the user picks), in memory only where a browser offers no storage | Handles large files without exhausting RAM |
 | Tooling | Bun workspaces, Wrangler CLI | `wrangler deploy` / Pages deploy for Worker + frontend |
 | Source control | Git + GitHub (`iamkunal9` account), new repo | Commits with no author name attribution beyond the repo owner — no co-author lines |
 
@@ -51,14 +51,14 @@ A browser-based, peer-to-peer file sharing tool inspired by SnapDrop's ideology:
 4. User picks a peer → browser creates `RTCPeerConnection`, generates SDP offer, sends via the Durable Object to the target peer.
 5. Target peer replies with SDP answer + both sides exchange ICE candidates, relayed via the Durable Object.
 6. Once negotiated, a direct `RTCDataChannel` opens between the two browsers — the Durable Object is no longer involved for this pair.
-7. Sender slices the file into chunks, streams them over the DataChannel respecting `bufferedAmount` backpressure; receiver reassembles chunks into a Blob and triggers a download, with a live progress bar driven by chunks-acked vs. total.
+7. Sender slices the file into chunks, streams them over the DataChannel respecting `bufferedAmount` backpressure; receiver first accepts or declines the batch, writes chunks to disk, checks the size and acknowledges it. The sender may only be a few MB ahead of what is written. Only then does the sender show it as delivered. Received files stay in an inbox until removed.
 8. Signaling WebSocket stays alive via the Hibernation API so peers remain discoverable with no ongoing Cloudflare cost while idle.
 
 ## Error Handling
 
 - **WebRTC connection failure** (no direct path found): show a clear "couldn't connect to this device" state; since this is same-network-only by design, this should be rare, but the UI won't hang indefinitely — a timeout surfaces the failure.
 - **Signaling WebSocket drop**: auto-reconnect with backoff; peer list refreshes on reconnect.
-- **Transfer interruption** (peer closes tab mid-transfer): DataChannel `close`/`error` events cancel the in-progress transfer and reset UI state cleanly, no partial-file corruption risk since the file is only written to disk once fully reassembled.
+- **Transfer interruption** (peer closes tab mid-transfer): the transfer pauses and continues from the last written byte for up to about two minutes while both pages stay open. If a page is gone, it fails visibly. A partial file is never offered as complete.
 - **Backpressure**: sender pauses writing to the DataChannel when `bufferedAmount` exceeds a threshold, resumes on `bufferedamountlow`, preventing memory blowup on either side for large files.
 
 ## Testing / Verification Plan

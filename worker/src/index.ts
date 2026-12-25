@@ -6,13 +6,33 @@ export interface Env {
   ROOM: DurableObjectNamespace;
 }
 
+// Returns the 8 hextets in canonical form (lower case, no leading zeros), so
+// different spellings of one address compare equal.
 function expandIPv6(ip: string): string[] {
-  if (!ip.includes("::")) return ip.split(":");
-  const [head, tail] = ip.split("::");
+  // A dotted-quad tail ("::ffff:203.0.113.5") stands for the last two hextets.
+  const hex = ip.replace(
+    /(\d+)\.(\d+)\.(\d+)\.(\d+)$/,
+    (_, a, b, c, d) =>
+      `${(Number(a) * 256 + Number(b)).toString(16)}:${(Number(c) * 256 + Number(d)).toString(16)}`
+  );
+  const [head, tail] = hex.split("::");
   const headParts = head ? head.split(":") : [];
   const tailParts = tail ? tail.split(":") : [];
-  const missing = 8 - headParts.length - tailParts.length;
-  return [...headParts, ...Array(missing).fill("0"), ...tailParts];
+  const missing =
+    tail === undefined ? 0 : Math.max(0, 8 - headParts.length - tailParts.length);
+  return [...headParts, ...Array<string>(missing).fill("0"), ...tailParts].map((part) =>
+    part.toLowerCase().replace(/^0+(?=.)/, "")
+  );
+}
+
+// An IPv4-mapped address (::ffff:0:0/96) is an IPv4 client. Its /64 prefix is
+// all zeros, which would put every such client on the internet in one room.
+function mappedIPv4(hextets: string[]): string | null {
+  if (hextets.length !== 8 || hextets.slice(0, 6).join(":") !== "0:0:0:0:0:ffff") return null;
+  return hextets
+    .slice(6)
+    .flatMap((part) => [parseInt(part, 16) >> 8, parseInt(part, 16) & 0xff])
+    .join(".");
 }
 
 // IPv4 NAT means every device on a LAN shares one public IP, so the raw
@@ -21,7 +41,8 @@ function expandIPv6(ip: string): string[] {
 // prefix (the first 4 hextets) - use that as the room key instead.
 export function roomKeyForIp(ip: string): string {
   if (!ip.includes(":")) return ip;
-  return expandIPv6(ip).slice(0, 4).join(":");
+  const hextets = expandIPv6(ip);
+  return mappedIPv4(hextets) ?? hextets.slice(0, 4).join(":");
 }
 
 export default {

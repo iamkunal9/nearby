@@ -11,7 +11,7 @@ SnapDrop-style peer-to-peer file sharing web app, Cloudflare-native. Devices on 
 Bun workspace with two independent packages — they do not import from each other and are deployed separately:
 
 - `worker/` — Cloudflare Worker + Durable Object signaling server (TypeScript). `worker/src/index.ts` routes requests to the `Room` Durable Object (`worker/src/room.ts`) keyed by `CF-Connecting-IP`. Message types are defined in `worker/src/protocol.ts`.
-- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import since they deploy independently). Core logic lives in `web/src/lib/signaling.ts` (WebSocket client) and `web/src/lib/webrtc.ts` (chunked WebRTC file transfer with backpressure). State is in `web/src/store/useStore.ts` (Zustand).
+- `web/` — React 19 + Vite + TypeScript + Tailwind frontend. `web/src/lib/protocol.ts` hand-duplicates the worker's message types (deliberate — no cross-package import since they deploy independently). Core logic lives in `web/src/lib/signaling.ts` (WebSocket client) and `web/src/lib/transfers.ts` (per-peer queue, accept/decline, acks, timeouts, resume; public API in `transferTypes.ts`), on top of `webrtc.ts` (one `RTCPeerConnection` attempt), `storage.ts`/`storageWorker.ts`/`fileSink.ts` (received bytes to disk) and `wire.ts` (data-channel message format). `web/src/hooks/useNearby.ts` connects them to the store. A peer id is the SHA-256 of a private token, checked by the worker. State is in `web/src/store/useStore.ts` (Zustand).
 
 ## Commands
 
