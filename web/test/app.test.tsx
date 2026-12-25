@@ -620,9 +620,11 @@ describe("this device", () => {
   it("explains an empty room after ten seconds", () => {
     start();
     advance(9000);
-    expect(screen.queryByText("Not showing up?")).toBeNull();
+    expect(screen.queryByText(/Not showing up\?/)).toBeNull();
     advance(1500);
-    expect(screen.getByText(/iCloud Private Relay/)).toBeTruthy();
+    expect(screen.getByText(/Not showing up\?/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "link it with a code" }));
+    expect(screen.getByRole("dialog", { name: "Link a device" })).toBeTruthy();
   });
 });
 

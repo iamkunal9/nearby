@@ -10,32 +10,31 @@ interface Tier {
 }
 
 const TIERS: Tier[] = [
-  { bubble: 88, labelWidth: 164, nameLines: 2, labelHeight: 66, maxRadius: 290 },
-  { bubble: 72, labelWidth: 132, nameLines: 2, labelHeight: 60, maxRadius: 240 },
-  { bubble: 64, labelWidth: 118, nameLines: 2, labelHeight: 54, maxRadius: 190 },
-  { bubble: 56, labelWidth: 112, nameLines: 2, labelHeight: 54, maxRadius: 170 },
-  { bubble: 48, labelWidth: 104, nameLines: 1, labelHeight: 36, maxRadius: 130 },
+  { bubble: 64, labelWidth: 128, nameLines: 2, labelHeight: 54, maxRadius: 200 },
+  { bubble: 56, labelWidth: 112, nameLines: 2, labelHeight: 52, maxRadius: 170 },
+  { bubble: 48, labelWidth: 104, nameLines: 1, labelHeight: 36, maxRadius: 140 },
 ];
 
-export const LABEL_GAP = 8;
-const YOU_CLEARANCE = 8;
+export const LABEL_GAP = 6;
+const YOU_CLEARANCE = 6;
+/** The "you" under the middle circle. */
+const YOU_CAPTION = 22;
 
-// Positions around the ring, filled in an order that keeps early arrivals far
-// apart. The first three leave the lower half free: the instructions sit there.
-const SLOT_STEPS: Record<number, number[]> = {
-  3: [0, 1, 2],
-  5: [0, 1, 4, 2, 3],
-  8: [0, 2, 6, 4, 1, 5, 3, 7],
+// Degrees clockwise from the top, in the order they fill up, so early arrivals
+// end up far apart. Slightly uneven on purpose: an exact polygon looks like a diagram.
+const SLOT_ANGLES: Record<number, number[]> = {
+  3: [10, 112, 236],
+  5: [8, 148, 282, 74, 216],
+  8: [4, 186, 88, 274, 47, 230, 139, 317],
 };
-/** With no more devices than this, the lower half of the ring is free for text. */
-export const TOP_SLOTS = 3;
+const CAPACITIES = [3, 5, 8];
 
-export const PANEL_WIDTH = 340;
+export const PANEL_WIDTH = 320;
 /** From here on the panel floats beside a centred ring instead of moving it. */
 export const WIDE_LAYOUT = 1280;
 const SIDE_BY_SIDE_LAYOUT = 768;
 const HEADER_AND_FOOTER = 124;
-const HINT_HEIGHT = 98;
+const HINT_HEIGHT = 56;
 const PHONE_HINT_HEIGHT = 48;
 
 interface Box {
@@ -54,85 +53,77 @@ export interface RadarLayout extends Tier {
   capacity: number;
   radius: number;
   you: number;
-  /** Radius of the empty middle; anything drawn inside it stays clear of labels. */
-  innerRadius: number;
   /** Distance from the centre to the top and bottom of everything on the ring. */
   above: number;
   below: number;
 }
 
 export function slotPoint(capacity: number, slot: number, radius: number): Point {
-  const step = SLOT_STEPS[capacity]?.[slot] ?? slot;
-  const angle = (step * 2 * Math.PI) / capacity - Math.PI / 2;
+  const angle = ((SLOT_ANGLES[capacity]?.[slot] ?? (slot * 360) / capacity) - 90) * (Math.PI / 180);
   return { x: Math.round(radius * Math.cos(angle)), y: Math.round(radius * Math.sin(angle)) };
 }
-
-/** Labels point away from "You", so files travelling between two devices never cross a name. */
-export const isLabelAbove = (point: Point): boolean => point.y < -1;
 
 export function slotBoxes(tier: Tier, point: Point): [bubble: Box, label: Box] {
   const half = tier.bubble / 2;
   const bubble = { left: point.x - half, right: point.x + half, top: point.y - half, bottom: point.y + half };
-  const above = isLabelAbove(point);
-  const near = above ? bubble.top - LABEL_GAP : bubble.bottom + LABEL_GAP;
+  const top = bubble.bottom + LABEL_GAP;
   return [
     bubble,
-    {
-      left: point.x - tier.labelWidth / 2,
-      right: point.x + tier.labelWidth / 2,
-      top: above ? near - tier.labelHeight : near,
-      bottom: above ? near : near + tier.labelHeight,
-    },
+    { left: point.x - tier.labelWidth / 2, right: point.x + tier.labelWidth / 2, top, bottom: top + tier.labelHeight },
   ];
+}
+
+/** How far from the centre, as a share of the way, something can travel before it reaches the device or its label. */
+export function clearShare(tier: Tier, point: Point): number {
+  const distance = Math.hypot(point.x, point.y);
+  const steps = 40;
+  for (let step = 1; step <= steps; step++) {
+    const at = { x: (point.x * step) / steps, y: (point.y * step) / steps };
+    const dot = { left: at.x - 6, right: at.x + 6, top: at.y - 6, bottom: at.y + 6 };
+    if (distance === 0 || slotBoxes(tier, point).some((box) => overlaps(dot, box))) return (step - 1) / steps;
+  }
+  return 1;
 }
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-function distanceFromCentre(box: Box): number {
-  const x = Math.max(box.left, -box.right, 0);
-  const y = Math.max(box.top, -box.bottom, 0);
-  return Math.hypot(x, y);
-}
-
-function fitRing(tier: Tier, capacity: number, width: number, height: number): RadarLayout | null {
-  const unit = Array.from({ length: capacity }, (_, slot) => {
-    const step = SLOT_STEPS[capacity][slot];
-    const angle = (step * 2 * Math.PI) / capacity - Math.PI / 2;
-    return { x: Math.cos(angle), y: Math.sin(angle) };
-  });
-  const widest = Math.max(...unit.map((p) => p.x));
-  const lowest = Math.max(...unit.map((p) => p.y));
-  const outside = tier.bubble / 2 + LABEL_GAP + tier.labelHeight;
-  const radius = Math.floor(
-    Math.min(tier.maxRadius, (width - tier.labelWidth) / 2 / widest, (height - 2 * outside) / (1 + lowest))
-  );
-  if (radius <= 0) return null;
-
-  const you = Math.max(40, Math.round(tier.bubble * 0.72));
-  const keepClear = you / 2 + YOU_CLEARANCE;
-  const boxes = Array.from({ length: capacity }, (_, slot) => slotBoxes(tier, slotPoint(capacity, slot, radius)));
-  const all = [{ left: -keepClear, right: keepClear, top: -keepClear, bottom: keepClear }, ...boxes.flat()];
+function layoutRing(tier: Tier, capacity: number, radius: number): RadarLayout | null {
+  const you = tier.bubble >= 64 ? 48 : 40;
+  const half = you / 2 + YOU_CLEARANCE;
+  const boxes = Array.from({ length: capacity }, (_, slot) => slotBoxes(tier, slotPoint(capacity, slot, radius))).flat();
+  const all = [{ left: -half, right: half, top: -half, bottom: half + YOU_CAPTION }, ...boxes];
   if (all.some((a, i) => all.slice(i + 1).some((b) => overlaps(a, b)))) return null;
-
   return {
     ...tier,
     capacity,
     radius,
     you,
-    innerRadius: Math.floor(Math.min(...boxes.flat().map(distanceFromCentre))) - 6,
-    above: Math.ceil(-Math.min(...boxes.flat().map((box) => box.top))),
-    below: Math.ceil(Math.max(...boxes.flat().map((box) => box.bottom))),
+    above: Math.ceil(-Math.min(...boxes.map((box) => box.top))),
+    below: Math.ceil(Math.max(...boxes.map((box) => box.bottom))),
   };
 }
 
+function fitRing(tier: Tier, capacity: number, width: number, height: number): RadarLayout | null {
+  const unit = Array.from({ length: capacity }, (_, slot) => slotPoint(capacity, slot, 1000));
+  const widest = Math.max(...unit.map((p) => Math.abs(p.x))) / 1000;
+  const highest = Math.max(...unit.map((p) => -p.y)) / 1000;
+  const lowest = Math.max(...unit.map((p) => p.y)) / 1000;
+  const outside = tier.bubble + LABEL_GAP + tier.labelHeight;
+  const radius = Math.floor(
+    Math.min(tier.maxRadius, (width - tier.labelWidth) / 2 / widest, (height - outside) / (highest + lowest))
+  );
+  return radius > 0 ? layoutRing(tier, capacity, radius) : null;
+}
+
 function fitSpace(width: number, height: number, peerCount: number): RadarLayout | null {
-  const best = (capacity: number) =>
-    peerCount > capacity ? null : TIERS.map((tier) => fitRing(tier, capacity, width, height)).find((fit) => fit !== null);
-  const five = best(5);
-  const eight = best(8);
-  // Room for more devices is worth nothing if it makes the ones here smaller.
-  if (five && eight) return five.bubble > eight.bubble ? five : eight;
-  return five ?? eight ?? best(3) ?? null;
+  for (const capacity of CAPACITIES) {
+    if (peerCount > capacity) continue;
+    for (const tier of TIERS) {
+      const fit = fitRing(tier, capacity, width, height);
+      if (fit) return fit;
+    }
+  }
+  return null;
 }
 
 /** Space for the ring, for a viewport with or without the activity panel. */

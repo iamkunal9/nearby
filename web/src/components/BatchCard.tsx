@@ -13,8 +13,8 @@ import type { FailureReason, Transfer } from "../lib/transferTypes";
 import { saveInboxFile, type InboxFile, type InboxItem } from "../store/useStore";
 import { iconButton, primaryButton, quietButton, secondaryButton } from "./buttons";
 import { cardFiles, type BatchCardData, type CardFile } from "./cards";
-import { FileFace, FileStack, IconTile } from "./FileTile";
-import { AlertIcon, CheckIcon, ChevronIcon, CloseIcon, FileIcon, NoteIcon, PauseIcon, SaveIcon, SendIcon } from "./icons";
+import { FileFace, FileStack } from "./FileTile";
+import { CheckIcon, ChevronIcon, CloseIcon, SaveIcon } from "./icons";
 import { ItemActions } from "./ItemActions";
 import { RemoveButton } from "./RemoveButton";
 
@@ -80,31 +80,15 @@ function statusText(lead: Transfer | undefined, files: CardFile[], items: InboxF
   }
 }
 
+/** Received files have a face. Anything else is said in words. */
 function Tile({ card, lead, onOpen }: { card: BatchCardData; lead?: Transfer; onOpen: () => void }) {
-  const icon = "w-6 h-6";
-  if (lead && !isFinished(lead)) {
-    if (lead.status === "reconnecting") return <IconTile tone="calm"><PauseIcon className={icon} /></IconTile>;
-    return <IconTile>{card.direction === "send" ? <SendIcon className={icon} /> : <SaveIcon className={icon} />}</IconTile>;
-  }
-  if (card.items.length > 0) {
-    const label = card.items.length === 1 ? `Open ${card.items[0].name}` : `Show the ${card.items.length} files`;
-    return (
-      <button type="button" aria-label={label} onClick={onOpen} className="shrink-0 self-start rounded-xl">
-        <FileStack items={card.items} />
-      </button>
-    );
-  }
-  if (lead?.status === "failed") return <IconTile tone="alert"><AlertIcon className={icon} /></IconTile>;
-  if (lead?.status === "complete") {
-    return (
-      <IconTile>
-        <span className="animate-land">
-          <CheckIcon className={icon} />
-        </span>
-      </IconTile>
-    );
-  }
-  return <IconTile tone="calm">{lead?.kind === "text" ? <NoteIcon className={icon} /> : <FileIcon className={icon} />}</IconTile>;
+  if (card.items.length === 0 || (lead && !isFinished(lead))) return null;
+  const label = card.items.length === 1 ? `Open ${card.items[0].name}` : `Show the ${card.items.length} files`;
+  return (
+    <button type="button" aria-label={label} onClick={onOpen} className="shrink-0 self-start rounded-xl">
+      <FileStack items={card.items} />
+    </button>
+  );
 }
 
 export function BatchCard({
@@ -152,7 +136,7 @@ export function BatchCard({
           onOpen={() => (items.length === 1 ? onOpenItem(items[0]) : setChosen(!isExpanded))}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] leading-snug font-semibold truncate" title={name}>
+          <p className="text-[14px] leading-snug font-medium truncate" title={name}>
             {name}
           </p>
           <p className="text-[13px] text-ink-soft truncate" title={peerName}>
@@ -175,7 +159,7 @@ export function BatchCard({
             type="button"
             aria-label={`Cancel ${name}`}
             onClick={() => cancel(active)}
-            className={`${secondaryButton} shrink-0 self-start !px-3 !text-[13px]`}
+            className={`${quietButton} shrink-0 self-start -mr-3 -my-1 !text-[13px]`}
           >
             Cancel
           </button>
@@ -207,7 +191,7 @@ export function BatchCard({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.floor(progress.fraction * 100)}
-          className="h-2 rounded-full bg-canvas-deep overflow-hidden"
+          className="h-[3px] rounded-full bg-canvas-deep overflow-hidden"
         >
           <div
             className={`h-full rounded-full transition-transform duration-200 ease-linear motion-reduce:transition-none ${isPaused ? "bg-edge" : "bg-accent"}`}
@@ -231,7 +215,7 @@ export function BatchCard({
                 </p>
                 <p>
                   {progress.bytesPerSecond > 0
-                    ? `${formatTimeLeft((progress.size - progress.moved) / progress.bytesPerSecond)} · ${formatBytes(progress.bytesPerSecond)}/s`
+                    ? formatTimeLeft((progress.size - progress.moved) / progress.bytesPerSecond)
                     : "Starting…"}
                 </p>
               </>
@@ -319,7 +303,7 @@ export function BatchCard({
 
 function FilesToggle({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
   return (
-    <button type="button" aria-expanded={expanded} onClick={onToggle} className={`${quietButton} shrink-0`}>
+    <button type="button" aria-expanded={expanded} onClick={onToggle} className={`${quietButton} shrink-0 -mx-3 !text-[13px]`}>
       {expanded ? "Hide files" : "Show files"}
       <ChevronIcon className={`w-4 h-4 -ml-1 transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
     </button>

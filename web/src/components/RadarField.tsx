@@ -1,44 +1,52 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 interface Props {
-  /** Nothing with text on it comes closer to the centre than this. */
-  radius: number;
+  name: string;
   you: number;
+  /** How far the light and the pulses reach. */
+  reach: number;
   /** Distance of the centre from the top of the surrounding box. */
   top: number;
   /** Not searching: offline. */
   still: boolean;
-  /** Drawn between the field and "You", so files come out from under it. */
+  /** Drawn between the light and "you", so files come out from under it. */
   children?: ReactNode;
 }
 
-/** The middle of the radar: this device, and the pulses that go looking for others. */
-export function RadarField({ radius, you, top, still, children }: Props) {
+/** This device, and the pulses that go looking for others. */
+export function RadarField({ name, you, reach, top, still, children }: Props) {
   return (
     <div className="absolute left-1/2 w-0 h-0 select-none" style={{ top }}>
-      <div aria-hidden="true" className="absolute rounded-full" style={{ inset: -radius }}>
-        <div className="absolute inset-0 rounded-full bg-canvas-raised opacity-60 border border-canvas-deep" />
-        {!still &&
-          [0, 1.4, 2.8].map((delay) => (
-            <span
-              key={delay}
-              className="absolute inset-0 rounded-full border border-accent opacity-0 animate-scanpulse motion-reduce:animate-none pointer-events-none"
-              style={{ animationDelay: `${delay}s` }}
-            />
-          ))}
-      </div>
-      {children}
       <div
-        className="absolute rounded-full flex items-center justify-center font-serif bg-canvas-raised"
-        style={{ width: you, height: you, left: -you / 2, top: -you / 2 }}
-      >
+        aria-hidden="true"
+        className="absolute rounded-full pointer-events-none"
+        style={{ inset: -reach * 1.4, background: "radial-gradient(closest-side, var(--canvas-raised), transparent 88%)" }}
+      />
+      {!still &&
+        [0, 1.3, 2.6].map((delay) => (
+          <span
+            key={delay}
+            aria-hidden="true"
+            className="absolute rounded-full border border-accent opacity-0 animate-scanpulse motion-reduce:animate-none pointer-events-none"
+            style={{ inset: -you / 2, animationDelay: `${delay}s`, "--reach": reach / (you / 2) } as CSSProperties}
+          />
+        ))}
+      {children}
+      <div className="absolute rounded-full bg-canvas-raised" style={{ inset: -you / 2 }}>
         <span
-          className={`w-full h-full rounded-full flex items-center justify-center bg-accent-wash text-accent-strong border-[1.5px] ${still ? "border-edge" : "border-accent"}`}
-          style={{ fontSize: Math.max(14, Math.round(you * 0.3)) }}
+          aria-hidden="true"
+          className={`w-full h-full rounded-full flex items-center justify-center font-serif bg-accent-wash text-accent-strong border-[1.5px] ${still ? "border-edge" : "border-accent"}`}
+          style={{ fontSize: Math.round(you * 0.36) }}
         >
-          You
+          {Array.from(name)[0]}
         </span>
       </div>
+      <p
+        className="absolute left-0 -translate-x-1/2 text-[10.5px] leading-none tracking-[0.1em] uppercase text-ink-faint"
+        style={{ top: you / 2 + 9 }}
+      >
+        You
+      </p>
     </div>
   );
 }

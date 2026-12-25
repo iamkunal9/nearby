@@ -4,7 +4,7 @@ import type { PeerInfo } from "../lib/protocol";
 import type { RadarLayout } from "../lib/radarLayout";
 import { isFinished, leadTransfer, summarize } from "../lib/transferStatus";
 import type { Transfer } from "../lib/transferTypes";
-import { CheckIcon, DeviceIcon, SaveIcon } from "./icons";
+import { CheckIcon } from "./icons";
 
 interface Props {
   peer: PeerInfo;
@@ -12,7 +12,6 @@ interface Props {
   transfers: Transfer[];
   /** Null in the list. */
   radar: RadarLayout | null;
-  labelAbove: boolean;
   offline: boolean;
   menuOpen: boolean;
   /** Files are being dragged over the window: say that this is where they can go. */
@@ -24,7 +23,7 @@ interface Props {
   onDropFiles: (data: DataTransfer) => void;
 }
 
-const RING_RADIUS = 30;
+const RING_RADIUS = 27.5;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const LONG_PRESS_MS = 610;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
@@ -69,7 +68,6 @@ export function PeerButton({
   peer,
   transfers,
   radar,
-  labelAbove,
   offline,
   menuOpen,
   isTarget,
@@ -137,15 +135,13 @@ export function PeerButton({
 
   const size = radar?.bubble ?? LIST_BUBBLE;
   let face = <>{Array.from(peer.name)[0]}</>;
-  if (isTarget) face = <SaveIcon className="w-[38%] h-[38%]" />;
-  else if (isComplete) {
+  if (isComplete && !isTarget) {
     face = (
       <span className="animate-land">
-        <CheckIcon className="w-7 h-7" />
+        <CheckIcon className="w-5 h-5 text-accent-strong" />
       </span>
     );
   }
-  const isFilled = isHot || (isComplete && !isTarget);
 
   return (
     <button
@@ -158,7 +154,7 @@ export function PeerButton({
       style={radar ? { width: radar.labelWidth } : undefined}
       className={`group relative flex items-center outline-none select-none touch-manipulation [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
         radar
-          ? `gap-2 ${labelAbove ? "flex-col-reverse" : "flex-col"}`
+          ? "flex-col gap-1.5"
           : "gap-3 w-full min-w-0 text-left px-3 py-2 rounded-2xl hover:bg-canvas-raised"
       } ${offline ? "cursor-not-allowed" : ""}`}
       onClick={handleClick}
@@ -190,8 +186,8 @@ export function PeerButton({
             r={RING_RADIUS}
             fill="none"
             stroke={isTarget ? "var(--accent)" : "var(--canvas-deep)"}
-            strokeWidth={isTarget ? 2 : 3}
-            strokeDasharray={isTarget && !isHot ? "5 4.42" : undefined}
+            strokeWidth="3"
+            strokeOpacity={isTarget && !isHot ? 0.45 : 1}
           />
           {fraction > 0 && !isTarget && (
             <circle
@@ -200,7 +196,7 @@ export function PeerButton({
               r={RING_RADIUS}
               fill="none"
               stroke={isPaused ? "var(--edge)" : "var(--accent)"}
-              strokeWidth="3.5"
+              strokeWidth="3"
               strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - fraction)}
@@ -208,34 +204,29 @@ export function PeerButton({
           )}
         </svg>
         <span
-          style={{ fontSize: Math.round(size * 0.34), margin: Math.round(size * 0.09) }}
+          style={{ fontSize: Math.round(size * 0.33), margin: Math.round(size * 0.094) }}
           className={`absolute inset-0 rounded-full flex items-center justify-center font-serif border-[1.5px] transition-[border-color,background-color,transform] duration-150 motion-reduce:transition-none group-focus-visible:border-accent group-focus-visible:[box-shadow:0_0_0_3px_var(--canvas),0_0_0_5px_var(--accent)] ${
-            isFilled
+            isHot
               ? "bg-accent-fill border-accent-fill text-on-accent"
               : isTarget
-                ? "bg-canvas-raised border-transparent text-accent-strong"
+                ? "bg-canvas-raised border-accent"
                 : "bg-canvas-raised border-canvas-deep shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-          } ${offline || isTarget ? "" : "group-hover:scale-105 group-hover:border-accent motion-reduce:transform-none"}`}
+          } ${offline || isTarget ? "" : "group-hover:-translate-y-0.5 group-hover:scale-105 group-hover:border-accent motion-reduce:transform-none"}`}
         >
           {face}
         </span>
-        {!isTarget && (
-          <span className="absolute right-0 bottom-0 w-[34%] h-[34%] min-w-[20px] min-h-[20px] max-w-[26px] max-h-[26px] rounded-full bg-canvas-raised border border-edge flex items-center justify-center text-ink-soft">
-            <DeviceIcon type={peer.deviceType ?? "desktop"} className="w-[62%] h-[62%]" />
-          </span>
-        )}
       </span>
       <span className={`flex flex-col min-w-0 ${radar ? "items-center text-center w-full" : "flex-1"}`}>
         <span
           className={`font-serif max-w-full leading-tight ${
             radar?.nameLines === 2 ? "line-clamp-2 break-words" : "truncate"
-          } ${!radar || radar.bubble <= 56 ? "text-[15px]" : radar.bubble <= 72 ? "text-[17px]" : "text-[19px]"}`}
+          } text-[14.5px]`}
         >
           {peer.name}
         </span>
         <span
-          className={`tabular-nums leading-snug max-w-full truncate ${(radar?.bubble ?? 0) >= 72 ? "text-[13px]" : "text-[12px]"} ${
-            isProblem && !isTarget ? "text-alert" : (lead && !isPaused) || isTarget ? "text-accent-strong" : "text-ink-soft"
+          className={`tabular-nums leading-snug max-w-full truncate text-[12px] ${
+            isProblem && !isTarget ? "text-alert" : (lead && !isPaused) || isTarget ? "text-accent-strong" : "text-ink-faint"
           }`}
         >
           {isTarget ? (isHot ? "Let go to send" : "Drop here") : statusLabel(peer, lead, fraction, offline)}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanDeviceName, detectDeviceType } from "../src/lib/device";
 import { canPreview, canShareFile, downloadBlob, readDrop } from "../src/lib/files";
-import { assignSlots, PANEL_WIDTH, radarLayout, slotBoxes, slotPoint } from "../src/lib/radarLayout";
+import { assignSlots, clearShare, PANEL_WIDTH, radarLayout, slotBoxes, slotPoint } from "../src/lib/radarLayout";
 import { describeFailure, formatBytes, formatTimeLeft, isFinished, leadTransfer } from "../src/lib/transferStatus";
 import type { FailureReason, Transfer } from "../src/lib/transferTypes";
 
@@ -35,7 +35,7 @@ describe("radar layout", () => {
     expect(radarLayout({ width: 1280, height: 800 }, false, 6)?.capacity).toBe(8);
   });
 
-  it("keeps full rings free of overlap, two-line names, pulses and the panel included", () => {
+  it("keeps full rings free of overlap, two-line names and the panel included", () => {
     let checked = 0;
     for (const [width, height] of viewports) {
       for (const hasPanel of [false, true]) {
@@ -43,7 +43,7 @@ describe("radar layout", () => {
           const layout = radarLayout({ width, height }, hasPanel, count);
           if (!layout) continue;
           checked++;
-          const you = { left: -layout.you / 2, right: layout.you / 2, top: -layout.you / 2, bottom: layout.you / 2 };
+          const you = { left: -layout.you / 2, right: layout.you / 2, top: -layout.you / 2, bottom: layout.you / 2 + 20 };
           const devices = Array.from({ length: layout.capacity }, (_, slot) =>
             slotBoxes(layout, slotPoint(layout.capacity, slot, layout.radius))
           );
@@ -55,14 +55,25 @@ describe("radar layout", () => {
             })
           );
           for (const [, label] of devices) {
-            const nearest = Math.hypot(Math.max(label.left, -label.right, 0), Math.max(label.top, -label.bottom, 0));
-            expect(nearest, where).toBeGreaterThan(layout.innerRadius);
             expect(label.right, where).toBeLessThanOrEqual(width >= 1280 ? width / 2 - PANEL_WIDTH - 36 : width / 2);
           }
         }
       }
     }
     expect(checked).toBeGreaterThan(80);
+  });
+
+  it("stops what travels to a device short of its name", () => {
+    const layout = radarLayout({ width: 1280, height: 800 }, false, 3)!;
+    for (let slot = 0; slot < layout.capacity; slot++) {
+      const point = slotPoint(layout.capacity, slot, layout.radius);
+      const share = clearShare(layout, point);
+      expect(share).toBeGreaterThan(0.3);
+      const end = { x: point.x * share, y: point.y * share };
+      for (const box of slotBoxes(layout, point)) {
+        expect(end.x < box.left || end.x > box.right || end.y < box.top || end.y > box.bottom).toBe(true);
+      }
+    }
   });
 
   it("does not move or resize the ring when the panel opens on a phone or wide screen", () => {

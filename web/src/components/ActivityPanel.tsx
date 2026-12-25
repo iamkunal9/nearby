@@ -54,7 +54,7 @@ export function ActivityPanel({ batches, notes, peers, offline, deviceType, room
       ref={panelRef}
       tabIndex={-1}
       aria-label="Transfers and received items"
-      className="animate-sheet md:animate-none relative outline-none shrink-0 overflow-y-auto overscroll-contain bg-canvas-raised border-canvas-deep border-t rounded-t-[20px] px-5 pb-[env(safe-area-inset-bottom)] max-h-[min(52dvh,380px)] shadow-[0_-8px_24px_-16px_rgba(0,0,0,0.35)] md:shadow-none md:pb-0 md:max-h-[calc(100%-1.5rem)] md:h-fit md:border md:rounded-[20px] md:w-[340px] md:mr-6 xl:absolute xl:right-9 xl:top-0 xl:mr-0"
+      className="animate-sheet md:animate-none relative outline-none shrink-0 overflow-y-auto overscroll-contain bg-canvas-raised border-canvas-deep border-t rounded-t-[20px] px-5 pb-[env(safe-area-inset-bottom)] max-h-[min(52dvh,380px)] shadow-[0_-8px_24px_-16px_rgba(0,0,0,0.35)] md:shadow-none md:pb-0 md:max-h-[calc(100%-1.5rem)] md:h-fit md:border md:rounded-2xl md:w-[320px] md:mr-6 xl:absolute xl:right-9 xl:top-0 xl:mr-0"
     >
       <ul className="divide-y divide-canvas-deep">
         {batches.map((card) => (

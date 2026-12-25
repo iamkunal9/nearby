@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useDepartures } from "../hooks/useDepartures";
-import type { DeviceType, PeerInfo } from "../lib/protocol";
-import { assignSlots, isLabelAbove, slotPoint, TOP_SLOTS, type Point, type RadarLayout } from "../lib/radarLayout";
+import type { PeerInfo } from "../lib/protocol";
+import { assignSlots, slotPoint, type Point, type RadarLayout } from "../lib/radarLayout";
 import type { Transfer } from "../lib/transferTypes";
-import { DeviceIcon } from "./icons";
 import { peerActivity, PeerButton } from "./PeerButton";
 import { PeerMenu } from "./PeerMenu";
 import { RadarField } from "./RadarField";
 import { TravellingFiles } from "./TravellingFiles";
 
 const LEAVE_MS = 280;
-const HINT_GAP = 16;
-const HINT_ROOM = 84;
 
 interface Props {
-  myDeviceType: DeviceType;
+  myDeviceName: string;
   peers: PeerInfo[];
   /** Null when there are too many devices for the ring. */
   radar: RadarLayout | null;
@@ -24,7 +21,7 @@ interface Props {
   isDropping: boolean;
   /** A dialog has taken over; an open menu would be left behind it. */
   suspended: boolean;
-  /** Instructions, shown in the ring while its lower half is free. */
+  /** Instructions, below the devices. */
   hint: ReactNode;
   onSendFiles: (peer: PeerInfo, files: File[]) => void;
   onDropFiles: (peer: PeerInfo, data: DataTransfer) => void;
@@ -34,10 +31,10 @@ interface Props {
 
 /** Puts the middle of the bubble, not of bubble and label together, on the point. */
 function placement(point: Point, radar: RadarLayout): CSSProperties {
-  const left = point.x - radar.labelWidth / 2;
-  const half = radar.bubble / 2;
-  const top = isLabelAbove(point) ? `calc(${point.y + half}px - 100%)` : `${point.y - half}px`;
-  return { top: radar.above, transform: `translate(${left}px, ${top})` };
+  return {
+    top: radar.above,
+    transform: `translate(${point.x - radar.labelWidth / 2}px, ${point.y - radar.bubble / 2}px)`,
+  };
 }
 
 /** Devices come in from outside the ring, and leave the same way. */
@@ -47,7 +44,7 @@ function outward(point: Point, radius: number): CSSProperties {
 }
 
 export function PeerArea({
-  myDeviceType,
+  myDeviceName,
   peers,
   radar,
   transfers,
@@ -92,13 +89,12 @@ export function PeerArea({
     else onNote(peer);
   }
 
-  function renderPeer(peer: PeerInfo, labelAbove = false) {
+  function renderPeer(peer: PeerInfo) {
     return (
       <PeerButton
         peer={peer}
         transfers={transfers.filter((t) => t.peerId === peer.id)}
         radar={radar}
-        labelAbove={labelAbove}
         offline={offline}
         menuOpen={menuPeer?.id === peer.id}
         isTarget={isDropping}
@@ -116,36 +112,29 @@ export function PeerArea({
   function renderRing(ring: RadarLayout) {
     const onRing = peers.map((peer) => ({ peer, point: slotPoint(ring.capacity, slots.get(peer.id)!, ring.radius) }));
     for (const { peer, point } of onRing) lastPoints.current.set(peer.id, point);
-    const hintTop = ring.above + ring.innerRadius + HINT_GAP;
-    const hasRoomInside =
-      ring.capacity > TOP_SLOTS &&
-      ring.below - ring.innerRadius - HINT_GAP >= HINT_ROOM &&
-      peers.every((peer) => slots.get(peer.id)! < TOP_SLOTS);
-
     return (
       <>
         <div className="relative shrink-0 w-full" style={{ height: ring.above + ring.below }}>
-          <RadarField radius={ring.innerRadius} you={ring.you} top={ring.above} still={offline}>
+          <RadarField name={myDeviceName} you={ring.you} reach={ring.radius * 1.08} top={ring.above} still={offline}>
             {onRing.map(({ peer, point }) => {
               const { lead } = peerActivity(transfers.filter((t) => t.peerId === peer.id));
-              return <TravellingFiles key={peer.id} point={point} transfer={lead} />;
+              return <TravellingFiles key={peer.id} radar={ring} point={point} transfer={lead} />;
             })}
           </RadarField>
           {departed.map((peer) => {
             const point = lastPoints.current.get(peer.id);
             if (!point) return null;
-            const isAbove = isLabelAbove(point);
             return (
               <div key={peer.id} aria-hidden="true" className="absolute left-1/2 pointer-events-none" style={placement(point, ring)}>
                 <div
-                  className={`animate-leave flex items-center gap-2 ${isAbove ? "flex-col-reverse" : "flex-col"}`}
+                  className="animate-leave flex flex-col items-center gap-1.5"
                   style={{ ...outward(point, ring.radius), width: ring.labelWidth }}
                 >
                   <span
                     className="rounded-full border-2 border-canvas-deep bg-canvas-raised"
-                    style={{ width: ring.bubble, height: ring.bubble }}
+                    style={{ width: ring.bubble - 8, height: ring.bubble - 8, margin: 4 }}
                   />
-                  <span className="font-serif text-[15px] text-ink-soft truncate max-w-full">{peer.name}</span>
+                  <span className="font-serif text-[14.5px] text-ink-soft truncate max-w-full">{peer.name}</span>
                 </div>
               </div>
             );
@@ -158,18 +147,13 @@ export function PeerArea({
                 style={placement(point, ring)}
               >
                 <div className="animate-arrive" style={outward(point, ring.radius)}>
-                  {renderPeer(peer, isLabelAbove(point))}
+                  {renderPeer(peer)}
                 </div>
               </li>
             ))}
           </ul>
-          {hasRoomInside && (
-            <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ top: hintTop }}>
-              {hint}
-            </div>
-          )}
         </div>
-        {!hasRoomInside && hint}
+        {hint}
       </>
     );
   }
@@ -195,8 +179,7 @@ export function PeerArea({
       ) : (
         <>
           <div className={`w-full ${peers.length === 1 ? "!max-w-[260px]" : ""} max-w-[620px] mx-auto xl:max-w-[min(620px,calc(100vw-800px))] 2xl:max-w-[760px]`}>
-            <h2 className="font-serif text-[18px] px-3 pb-2 flex items-center gap-2">
-              <DeviceIcon type={myDeviceType} className="w-4 h-4 text-accent-strong" />
+            <h2 className="text-[13px] text-ink-soft px-3 pb-2">
               {peers.length} {peers.length === 1 ? "device" : "devices"} nearby
             </h2>
             <ul className={`grid gap-x-3 gap-y-1 ${peers.length > 1 ? "sm:grid-cols-2" : ""}`}>

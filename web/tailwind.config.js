@@ -21,9 +21,9 @@ export default {
       // Transforms and opacity only, so phones can animate during a transfer.
       keyframes: {
         scanpulse: {
-          "0%": { transform: "scale(0.2)", opacity: "0" },
-          "12%": { opacity: "0.55" },
-          "100%": { transform: "scale(1)", opacity: "0" },
+          "0%": { transform: "scale(1)", opacity: "0.5" },
+          "65%": { opacity: "0.07" },
+          "100%": { transform: "scale(var(--reach))", opacity: "0" },
         },
         arrive: {
           from: { opacity: "0", transform: "translate(var(--from-x, 0), var(--from-y, 0)) scale(0.7)" },
@@ -32,7 +32,7 @@ export default {
           to: { opacity: "0", transform: "translate(var(--from-x, 0), var(--from-y, 0)) scale(0.8)" },
         },
         travel: {
-          "0%": { opacity: "0", transform: "translate(var(--start-x), var(--start-y)) scale(0.7)" },
+          "0%": { opacity: "0", transform: "translate(var(--start-x), var(--start-y)) scale(0.6)" },
           "20%, 80%": { opacity: "1" },
           "100%": { opacity: "0", transform: "translate(var(--end-x), var(--end-y)) scale(0.7)" },
         },
@@ -44,7 +44,7 @@ export default {
         sheet: { from: { transform: "translateY(60%)" } },
       },
       animation: {
-        scanpulse: "scanpulse 4.2s ease-out infinite both",
+        scanpulse: "scanpulse 3.9s ease-out infinite",
         arrive: "arrive 480ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards",
         leave: "leave 280ms ease-in forwards",
         travel: "travel 2s ease-in-out infinite",

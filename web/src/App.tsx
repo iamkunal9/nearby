@@ -160,17 +160,17 @@ export default function App() {
   const hasPanel = batches.length > 0 || notes.length > 0;
   const isSideBySide = viewport.width >= 768;
   const radar = radarLayout(viewport, hasPanel, peers.length);
-  // Where the ring sits once a phone's panel is open, so opening it moves nothing.
-  const spare = radar && !isSideBySide ? stageSize(viewport, true).height - radar.above - radar.below : 0;
+  // Phones centre the ring in what the panel leaves, and glide there when it opens.
+  const spare = radar && !isSideBySide ? stageSize(viewport, hasPanel).height - radar.above - radar.below : 0;
   const isDialogOpen = dialog !== null || offers.length > 0;
   const isDropping = useFileDrag() && !offline && !isDialogOpen && peers.length > 0;
-  const emptyRadius = Math.min(150, Math.round(viewport.height * 0.15));
+  const emptyReach = Math.min(190, Math.round(Math.min(viewport.width * 0.44, viewport.height * 0.23)));
 
   return (
     <div className="h-screen [height:100dvh] bg-canvas text-ink flex flex-col overflow-hidden">
       <header className="shrink-0 h-[calc(72px+env(safe-area-inset-top))] flex items-center justify-between pt-[env(safe-area-inset-top)] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] sm:px-9">
-        <h1 className="font-serif text-[21px] md:text-[23px]">
-          near<em className="not-italic text-accent-strong">by</em>
+        <h1 className="font-serif text-[19px]">
+          near<em className="not-italic text-accent">by</em>
         </h1>
         <SettingsMenu autoDownload={autoDownload} onAutoDownloadChange={setAutoDownload} />
       </header>
@@ -187,18 +187,17 @@ export default function App() {
       <div className="relative flex-1 min-h-0 flex flex-col md:flex-row">
         <div className="flex-1 min-h-0 min-w-0 flex flex-col">
           <main tabIndex={-1} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden outline-none px-2 sm:px-3 max-md:[mask-image:linear-gradient(to_top,transparent,black_20px)]">
-            {/* Phones pin this to the top so devices stay put when the panel opens below. */}
-            <div className={`min-h-full flex flex-col items-center gap-3 pb-3 md:justify-center ${peers.length === 0 && !hasPanel ? "justify-center" : ""} ${radar ? "" : "pt-2 px-2"}`}
+            <div className={`min-h-full flex flex-col items-center gap-3 pb-3 transition-[padding] duration-300 ease-out motion-reduce:transition-none md:justify-center ${peers.length === 0 && !hasPanel ? "justify-center" : ""} ${radar ? "" : "pt-2 px-2"}`}
               style={{ paddingTop: spare > 0 ? spare / 2 : undefined }}
             >
               {peers.length === 0 ? (
                 <>
-                  <div className="relative shrink-0 w-full mt-2" style={{ height: emptyRadius * 2 + 16 }}>
-                    <RadarField radius={emptyRadius} you={isSideBySide ? 72 : 56} top={emptyRadius + 4} still={offline} />
+                  <div className="relative shrink-0 w-full" style={{ height: emptyReach * 2 }}>
+                    <RadarField name={myDeviceName} you={isSideBySide ? 48 : 40} reach={emptyReach} top={emptyReach} still={offline} />
                   </div>
                   {/* The banner already says all there is to say. */}
                   {!offline && (
-                    <div className="px-4">
+                    <div className="px-4 pt-3 pb-5">
                       <EmptyRoom connected={connected} onLink={openLink} />
                     </div>
                   )}
@@ -206,7 +205,7 @@ export default function App() {
                 </>
               ) : (
                 <PeerArea
-                  myDeviceType={myDeviceType}
+                  myDeviceName={myDeviceName}
                   peers={peers}
                   radar={radar}
                   transfers={bubbleTransfers}
@@ -232,7 +231,7 @@ export default function App() {
           </main>
           <StatusMessages dialogOpen={isDialogOpen} />
           <footer
-            className={`shrink-0 pl-[max(1.25rem,env(safe-area-inset-left))] pr-5 sm:px-9 pt-0.5 text-[13px] text-ink-soft flex items-center ${
+            className={`shrink-0 pl-[max(1.25rem,env(safe-area-inset-left))] pr-5 sm:px-9 pt-0.5 text-[12.5px] text-ink-faint flex items-center ${
               hasPanel ? "pb-0.5 md:pb-2" : "pb-[max(0.375rem,env(safe-area-inset-bottom))]"
             }`}
           >
@@ -241,17 +240,17 @@ export default function App() {
               type="button"
               onClick={() => setDialog({ kind: "rename" })}
               aria-label={`Rename this device, now ${myDeviceName}`}
-              className="min-h-[44px] min-w-0 flex items-center gap-1.5 font-serif text-[15px] text-ink hover:text-accent-strong"
+              className="min-h-[44px] min-w-0 flex items-center gap-1.5 font-serif text-[14px] text-ink-soft hover:text-accent-strong"
             >
               <span className="truncate text-left" title={myDeviceName}>
                 {myDeviceName}
               </span>
-              <PencilIcon className="w-3.5 h-3.5 shrink-0 text-ink-soft" />
+              <PencilIcon className="w-3 h-3 shrink-0 text-ink-faint" />
             </button>
             <button
               type="button"
               onClick={openLink}
-              className="ml-auto pl-4 shrink-0 min-h-[44px] underline decoration-edge underline-offset-4 hover:text-accent-strong"
+              className="ml-auto pl-4 shrink-0 min-h-[44px] hover:text-accent-strong"
             >
               {linkCode ? "Linked devices" : "Can't see a device?"}
             </button>

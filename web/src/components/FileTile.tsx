@@ -16,28 +16,28 @@ export function FileFace({ item }: { item: InboxFile }) {
   const picture = useObjectUrl(canPreview(item.blob) ? item.blob : null);
   if (picture) return <img src={picture} alt="" className="w-full h-full object-cover" />;
   const type = extension(item.name);
-  return type ? <span className="text-[12px] font-semibold">{type}</span> : <FileIcon className="w-5 h-5" />;
+  return type ? <span className="text-[11px] font-medium">{type}</span> : <FileIcon className="w-5 h-5" />;
 }
 
-const FRAME = "overflow-hidden rounded-xl border border-edge bg-canvas flex items-center justify-center text-ink-soft";
+const FRAME = "overflow-hidden rounded-xl border border-canvas-deep bg-canvas flex items-center justify-center text-ink-soft";
 
 /** Up to three files as a small stack, so a batch looks like several things. */
 export function FileStack({ items }: { items: InboxFile[] }) {
   const shown = items.slice(0, 3);
   if (shown.length === 1) {
     return (
-      <span className={`${FRAME} w-[52px] h-[52px] animate-land`}>
+      <span className={`${FRAME} w-11 h-11 animate-land`}>
         <FileFace item={shown[0]} />
       </span>
     );
   }
   return (
-    <span className="relative block w-[52px] h-[52px] animate-land">
+    <span className="relative block w-11 h-11 animate-land">
       {shown.map((item, index) => (
         <span
           key={item.id}
-          className={`${FRAME} absolute w-10 h-10 !rounded-lg shadow-sm`}
-          style={{ left: index * 6, top: index * 6, zIndex: shown.length - index }}
+          className={`${FRAME} absolute w-[34px] h-[34px] !rounded-lg shadow-sm`}
+          style={{ left: index * 5, top: index * 5, zIndex: shown.length - index }}
         >
           <FileFace item={item} />
         </span>
@@ -46,15 +46,9 @@ export function FileStack({ items }: { items: InboxFile[] }) {
   );
 }
 
-export function IconTile({ tone = "accent", children }: { tone?: "accent" | "calm" | "alert"; children: ReactNode }) {
-  const colour =
-    tone === "alert"
-      ? "border border-alert text-alert"
-      : tone === "calm"
-        ? "border border-edge text-ink-soft"
-        : "bg-accent-wash text-accent-strong";
+export function IconTile({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden="true" className={`shrink-0 w-[52px] h-[52px] rounded-xl flex items-center justify-center ${colour}`}>
+    <span aria-hidden="true" className="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center bg-accent-wash text-accent-strong">
       {children}
     </span>
   );

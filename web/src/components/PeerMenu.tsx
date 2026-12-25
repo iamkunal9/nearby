@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
 }
 
-const WIDTH = 200;
+const WIDTH = 168;
 const MARGIN = 12;
 
 export function PeerMenu({ peerName, anchor, onSendFiles, onSendNote, onClose }: Props) {
@@ -57,7 +57,7 @@ export function PeerMenu({ peerName, anchor, onSendFiles, onSendNote, onClose }:
   }
 
   const itemClass =
-    "min-h-[48px] w-full px-4 flex items-center gap-3 text-[14px] text-left rounded-lg outline-none hover:bg-accent-wash focus-visible:bg-accent-wash";
+    "min-h-[44px] w-full px-3 flex items-center gap-3 text-[14px] text-left rounded-lg outline-none hover:bg-accent-wash focus-visible:bg-accent-wash";
 
   return createPortal(
     <div
@@ -65,15 +65,15 @@ export function PeerMenu({ peerName, anchor, onSendFiles, onSendNote, onClose }:
       role="menu"
       aria-label={`Send to ${peerName}`}
       onKeyDown={handleKeyDown}
-      className="fixed z-40 p-1.5 rounded-xl bg-canvas-raised border border-edge text-ink shadow-2xl"
+      className="fixed z-40 p-1.5 rounded-xl bg-canvas-raised border border-canvas-deep text-ink shadow-xl"
       style={{ ...position, width: WIDTH }}
     >
       <button type="button" role="menuitem" onClick={onSendFiles} className={itemClass}>
-        <FileIcon className="w-5 h-5 text-accent-strong" />
+        <FileIcon className="w-[18px] h-[18px] text-ink-soft" />
         Send files
       </button>
       <button type="button" role="menuitem" onClick={onSendNote} className={itemClass}>
-        <NoteIcon className="w-5 h-5 text-accent-strong" />
+        <NoteIcon className="w-[18px] h-[18px] text-ink-soft" />
         Send note
       </button>
     </div>,

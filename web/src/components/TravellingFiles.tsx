@@ -1,16 +1,20 @@
 import type { CSSProperties } from "react";
-import type { Point } from "../lib/radarLayout";
+import { clearShare, type Point, type RadarLayout } from "../lib/radarLayout";
 import type { Transfer } from "../lib/transferTypes";
 
 const TRIP_SECONDS = 2;
+const DOTS = 4;
 
 /** Files on their way between "You" (the origin) and a device, in the direction they really go. */
-export function TravellingFiles({ point, transfer }: { point: Point; transfer: Transfer | undefined }) {
+export function TravellingFiles({ radar, point: device, transfer }: { radar: RadarLayout; point: Point; transfer: Transfer | undefined }) {
+  // Up to the device, but never across its name.
+  const share = clearShare(radar, device);
+  const point = { x: device.x * share, y: device.y * share };
   if (transfer?.status === "reconnecting") {
     // The way is still known, but nothing moves along it.
     return (
       <>
-        {[0.42, 0.52, 0.62].map((share, index) => (
+        {[0.55, 0.68, 0.81].map((share, index) => (
           <span
             key={share}
             aria-hidden="true"
@@ -36,17 +40,14 @@ export function TravellingFiles({ point, transfer }: { point: Point; transfer: T
 
   return (
     <>
-      {[0, TRIP_SECONDS / 2].map((delay) => (
+      {Array.from({ length: DOTS }, (_, index) => (
         <span
-          key={delay}
+          key={index}
           aria-hidden="true"
           data-travelling={transfer.direction}
-          className={`absolute w-4 h-5 -ml-2 -mt-2.5 rounded-[4px] bg-accent-fill animate-travel motion-reduce:animate-none ${delay > 0 ? "motion-reduce:hidden" : ""}`}
-          style={{ ...path, animationDelay: `${-delay}s` }}
-        >
-          <span className="absolute left-1 right-1 top-[6px] h-[1.5px] bg-on-accent opacity-80" />
-          <span className="absolute left-1 right-1 top-[10px] h-[1.5px] bg-on-accent opacity-80" />
-        </span>
+          className={`absolute w-[7px] h-[7px] -m-[3.5px] rounded-full bg-accent animate-travel motion-reduce:animate-none ${index > 0 ? "motion-reduce:hidden" : ""}`}
+          style={{ ...path, animationDelay: `${(-index * TRIP_SECONDS) / DOTS}s` }}
+        />
       ))}
     </>
   );
