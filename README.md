@@ -43,7 +43,7 @@ Nearby is a **peer-to-peer file sharing** web app. Devices on the same local net
 
 ## Prerequisites
 
-- [Bun](https://bun.sh) ≥ 1.2
+- [Bun](https://bun.sh) ≥ 1.4
 - A [Cloudflare](https://dash.cloudflare.com) account (free tier is enough)
 - [Wrangler](https://developers.cloudflare.com/workers/wrangler/) is installed with the project — no global install required
 
@@ -76,7 +76,7 @@ bun run deploy
 
 Optional: change `name` in `wrangler.toml` first if you want a different Worker name.
 
-Open the URL Wrangler prints (like `https://p2p-file-share-signaling.<your-subdomain>.workers.dev`) on two devices on the **same network**.
+Open the URL Wrangler prints (like `https://nearby.<your-subdomain>.workers.dev`) on two devices on the **same network**.
 
 ### Deploy on every push (optional)
 

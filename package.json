@@ -9,7 +9,7 @@
     "url": "https://github.com/iamkunal9/nearby.git"
   },
   "license": "MIT",
-  "packageManager": "bun@1.2.0",
+  "packageManager": "bun@1.4.4",
   "workspaces": ["worker", "web"],
   "scripts": {
     "dev:worker": "bun run build && wrangler dev",
